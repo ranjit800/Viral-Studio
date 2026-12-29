@@ -12,6 +12,9 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",
+    "@iconify-json/fluent-emoji-flat": "^1.2.6",
+    "@iconify-json/tabler": "^1.2.55",
+    "flag-icons": "^7.10.0",
     "kokoro-js": "^1.2.1",
     "playwright-core": "^1.66.1"
   },

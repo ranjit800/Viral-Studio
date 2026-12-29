@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildTimeline, mix, wav, modelsIn, when } from './lib/audio.mjs';
-import { openPages, render, master, shot, cover, ffmpegPath } from './lib/render.mjs';
+import { openPages, render, master, shot, cover, ffmpegPath, clipFrames } from './lib/render.mjs';
 import { checkPost, postText, subtitles } from './lib/post.mjs';
 
 // Show a short message instead of a wall of library code.
@@ -25,7 +25,8 @@ await fs.mkdir(out, { recursive: true });
 const mark = video.watermark;
 if (mark && !mark.text === !mark.image) throw new Error('watermark needs either "text" or "image"');
 if (mark?.image) await fs.access(path.join(dir, mark.image)).catch(() => { throw new Error(`The logo is missing: ${path.join(dir, mark.image)}`); });
-const details = post && checkPost(JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')));
+const credits = JSON.parse(await fs.readFile(path.join(dir, 'credits.json'), 'utf8').catch(() => '[]'));
+const details = post && checkPost({ ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits });
 await modelsIn(path.join(root, '..', 'models'));
 const bin = await ffmpegPath();
 
@@ -34,7 +35,15 @@ const { timeline, track } = await buildTimeline(video, { cacheDir: path.join(dir
 console.log(`  ${timeline.duration.toFixed(1)} seconds`);
 const off = video.length ? timeline.duration - video.length : 0;
 if (Math.abs(off) > video.length * 0.1) console.log(`  NOTE: ${Math.abs(off).toFixed(0)} seconds ${off > 0 ? 'over' : 'under'} the ${video.length} asked for. ${off > 0 ? 'Cut' : 'Add'} about ${Math.round(Math.abs(off) * 2.8)} words.`);
-timeline.colors = video.colors; timeline.watermark = video.watermark;
+timeline.style = video.style; timeline.borders = video.borders; timeline.colors = video.colors; timeline.watermark = video.watermark;
+
+// Pictures and clips the person gave must show up in the video.
+const files = await fs.readdir(path.join(dir, 'assets')).catch(() => []), drawn = await fs.readFile(path.join(dir, 'scenes.js'), 'utf8');
+for (const m of video.media ?? []) {
+  if (!files.includes(path.basename(m))) throw new Error(`The file is missing: ${path.join(dir, m)}`);
+  if (!drawn.includes(path.basename(m))) console.log(`  NOTE: ${m} is not used in scenes.js yet.`);
+}
+for (const f of files) if (/\.(mp4|mov|webm|m4v)$/i.test(f)) await clipFrames(bin, path.join(dir, 'assets', f), path.join(dir, '.cache', 'clips', 'assets', f));
 
 const { pages, close } = await openPages(path.join(root, 'engine'), dir, timeline, stills || post ? 1 : 4);
 try {

@@ -1,0 +1,4 @@
+map.woff2: Oswald. Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont). SIL Open Font License 1.1, as in LICENSE.txt.
+mono.woff2: Space Mono. Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono). SIL Open Font License 1.1, as in LICENSE.txt.
+typed.woff2: Special Elite, by Astigmatic. Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0
+marker.woff2: Permanent Marker, by Font Diner. Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0

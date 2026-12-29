@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Viral Studio video setup</title>
-<meta name="claude:search" content="A step-by-step form for setting up a short vertical explainer video. The person answers eight questions, such as topic, length, voice, logo and colours, and a phone preview changes as they answer. Bold flat cut-paper colours, one per question. Also called a video brief form or wizard.">
+<meta name="claude:search" content="A step-by-step form for setting up a short vertical explainer video. The person answers ten questions, such as topic, animation style shown as moving previews, length, voice, own pictures, logo and colours, and a phone preview changes as they answer. Bold flat cut-paper colours, one per question. Also called a video brief form or wizard.">
 <style>
 @font-face{font-family:Display;src:url(/engine/fonts/display.woff2);font-weight:800}
 :root{color-scheme:light;--ink:#1b1a2e;--paper:#f7efe0;--main:#3f7cf4;--accent:#ffbd2e;--bg:#ef4b35;--fg:#fff}
@@ -37,6 +37,17 @@ label.f{display:block;font-weight:600;margin:20px 0 8px}
 .file{display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);border-radius:18px;padding:16px 20px;box-shadow:0 6px 0 var(--ink);position:relative;font-weight:600}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.file img{max-height:44px;max-width:110px}
 .file:has(:focus-visible){outline:4px solid var(--ink);outline-offset:3px}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.looks .opt{padding:0;overflow:hidden}.looks video{display:block;width:100%;aspect-ratio:9/11;object-fit:cover;object-position:50% 38%;background:var(--ink)}
+.looks .opt div{padding:12px 14px 14px}.looks .opt b{font-size:20px}.looks .opt span{display:block;font-size:14px;line-height:1.35;margin-top:3px}
+.looks .opt:has(:checked){box-shadow:0 0 0 5px var(--ink),0 0 0 9px var(--accent)}
+.drop{padding:26px 20px;border:3px dashed var(--ink);box-shadow:none}.drop.over{background:#fff3cf}
+.media{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.media li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;color:var(--ink);border-radius:16px;padding:10px 8px 10px 10px}
+.media img,.media video{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#e6e2ea;display:block}
+.media small{display:block;font-size:14px;color:#5b596b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media input[type=text]{font-size:17px;padding:9px 12px;border-radius:10px;box-shadow:none;border:2px solid #cfcad6;margin-top:4px}
+.media button{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer}
 .cols{display:flex;gap:18px;flex-wrap:wrap}.cols label{font-weight:600}
 input[type=color]{display:block;width:120px;height:64px;border:0;border-radius:18px;background:#fff;padding:7px;cursor:pointer;margin-top:8px}
 .warn{font-weight:600;margin:16px 0 0;min-height:1.5em}
@@ -50,6 +61,8 @@ nav button{font:800 20px/1 Display,sans-serif;min-height:58px;padding:0 28px;bor
 #back[hidden]{display:none}
 aside{justify-self:center;width:min(100%,320px)}
 .phone{position:relative;aspect-ratio:9/16;border-radius:38px;border:9px solid var(--ink);overflow:hidden;background:var(--main);box-shadow:0 14px 0 rgb(27 26 46/.28)}
+.phone>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.phone>video[hidden]{display:none}
+.phone:has(>video:not([hidden])) .title{display:none}
 .phone svg{position:absolute;inset:0;width:100%;height:100%}
 .mark{position:absolute;top:9%;font:800 11px/1 Display,sans-serif;color:var(--paper);background:rgb(27 26 46/.7);border-radius:6px;padding:6px 8px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mark.l{left:6%}.mark.r{right:6%}.mark.img{background:none;padding:0}.mark img{display:block;max-width:64px;max-height:31px}
@@ -61,6 +74,7 @@ aside{justify-self:center;width:min(100%,320px)}
 .bar i{flex:1;height:4px;border-radius:2px;background:rgb(255 255 255/.4);overflow:hidden}.bar i::after{content:"";display:block;height:100%;width:100%;background:#fff;transform-origin:left;animation:go var(--len,30s) linear infinite}
 @keyframes go{from{transform:scaleX(0)}}
 #ray{transform-origin:135px 200px;animation:spin 40s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1000px){.looks{grid-template-columns:repeat(2,minmax(0,1fr))}.looks video{aspect-ratio:9/10}}
 @media(max-width:760px){main{grid-template-columns:1fr;align-items:start}form{min-height:0}aside{width:200px}.phone{border-width:7px;border-radius:28px}.title{font-size:15px}h1{margin-top:24px}dl div{grid-template-columns:84px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -79,6 +93,7 @@ aside{justify-self:center;width:min(100%,320px)}
       <path d="M-10 330Q60 250 140 312T290 290V490H-10Z" fill="var(--ink)" opacity=".28"/>
       <path d="M-10 380Q80 320 160 366T290 350V490H-10Z" fill="var(--ink)" opacity=".5"/>
     </svg>
+    <video id="look" muted loop playsinline hidden></video>
     <div class="mark" id="mark"></div>
     <div class="title"><span id="ptitle"></span></div>
     <div class="bar"><i></i><span id="plen"></span></div>
@@ -89,9 +104,11 @@ aside{justify-self:center;width:min(100%,320px)}
 {
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HOUSE = { main: '#3f7cf4', accent: '#ffbd2e' };
-const a = { topic: '', length: 30, voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, music: 'on', platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
+const a = { topic: '', style: 'auto', media: [], length: 30, voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, music: 'on', platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
 const token = new URLSearchParams(location.search).get('k'); // set when the plugin opened this page
 const VOICES = { af_heart: ['Heart', 'Woman, American'], am_michael: ['Michael', 'Man, American'], bf_emma: ['Emma', 'Woman, British'], bm_george: ['George', 'Man, British'] };
+const LOOKS = { atlas: ['Map', 'Places, politics, history, trade'], dossier: ['Case file', 'True stories, people, mysteries, money'], cut: ['Paper', 'Body, mind, nature, daily life'], blueprint: ['Blueprint', 'Machines, tech, space, buildings'] };
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const APPS = { youtube: 'YouTube Shorts', instagram: 'Instagram Reels', tiktok: 'TikTok' };
 const IDEAS = ['Why airplane windows are round', 'How UPI sends money in seconds', 'Why we get goosebumps'];
 const opts = (key, list, type = 'radio') => `<div class="opts n${list.length}">${list.map(([v, t, d, x = '']) => `<div class="opt"><input type="${type}" name="${key}" id="${key}-${v}" value="${v}" ${[].concat(a[key]).map(String).includes(String(v)) ? 'checked' : ''} aria-label="${esc(t + (d ? ', ' + d : ''))}"><b>${esc(t)}</b><span>${esc(d ?? '')}</span>${x}</div>`).join('')}</div>`;
@@ -101,6 +118,15 @@ const steps = [
   { id: 'topic', name: 'Topic', bg: '#ef4b35', fg: '#fff', h: 'What should your video explain?', help: 'One clear question works best.',
     html: () => `<input type="text" id="topic" data-k="topic" maxlength="160" aria-label="Topic" placeholder="Type your topic" value="${esc(a.topic)}"><div class="ideas">${IDEAS.map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div><p class="warn" id="warn" role="alert"></p>`,
     ok: () => a.topic.trim() || 'Type a topic, or tap one of the ideas.', say: () => a.topic },
+  { id: 'style', name: 'Style', bg: '#1f6f78', fg: '#fff', h: 'Which animation style?', help: 'These are short clips of each one. The drawings themselves will be about your topic.',
+    html: () => opts('style', [['auto', 'Let Claude choose', 'Picks the style that suits your topic best']])
+      + `<div class="looks">${Object.entries(LOOKS).map(([v, [n, d]]) => `<div class="opt"><input type="radio" name="style" id="style-${v}" value="${v}" ${a.style === v ? 'checked' : ''} aria-label="${n}, ${d}"><video src="styles/${v}.mp4" muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay'} aria-hidden="true"></video><div><b>${n}</b><span>${d}</span></div></div>`).join('')}</div>`,
+    say: () => a.style === 'auto' ? 'Claude chooses' : LOOKS[a.style][0] },
+  { id: 'media', name: 'Pictures', bg: '#a9dcc3', fg: '#1b1a2e', h: 'Add your own pictures or clips?', help: 'Optional. Photos, screenshots, a product, a short clip. Say what each one shows, and it goes where the voice talks about it.',
+    html: () => `<div class="file drop" id="drop"><input type="file" id="media" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm" aria-label="Choose pictures or clips"><span>${a.media.length ? 'Add more' : 'Drop files here, or tap to choose'}</span></div>
+      <ul class="media">${a.media.map((m, n) => `<li>${m.clip ? `<video src="${m.url}" muted playsinline preload="metadata"></video>` : `<img src="${m.url}" alt="">`}<div><small>${esc(m.name)}</small><input type="text" maxlength="200" data-note="${n}" aria-label="What ${esc(m.name)} shows" placeholder="What does it show?" value="${esc(m.note)}"></div><button type="button" data-drop="${n}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join('')}</ul><p class="warn" id="warn" role="alert"></p>`,
+    ok: () => a.media.some((m) => m.busy) ? 'Your files are still being added. One moment.' : true,
+    say: () => a.media.length ? a.media.map((m) => m.name + (m.note ? ` (${m.note})` : '')).join(', ') : 'None' },
   { id: 'length', name: 'Length', bg: '#ffbd2e', fg: '#1b1a2e', h: 'How long should it be?', help: 'Shorter videos are easier to watch to the end.',
     html: () => opts('length', [[15, '15 seconds', 'One quick fact'], [30, '30 seconds', 'Best for most topics'], [45, '45 seconds', 'A few steps'], [60, '60 seconds', 'A full story']]), say: () => `${a.length} seconds` },
   { id: 'voice', name: 'Voice', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: 'Tap Listen to hear each voice.',
@@ -113,9 +139,9 @@ const steps = [
     ok: () => a.mark === 'text' && !a.text.trim() ? 'Type the name to show, or pick No thanks.' : a.mark === 'logo' && !a.logo ? 'Choose a logo file, or pick No thanks.' : true,
     say: () => a.mark === 'none' ? 'None' : `${a.mark === 'text' ? a.text : a.logoName}, top ${a.corner}` },
   { id: 'palette', name: 'Colours', bg: '#5b3a8c', fg: '#fff', h: 'Which colours?', help: 'Watch the preview change.',
-    html: () => opts('palette', [['house', 'House colours', 'Bright and bold'], ['brand', 'My brand', 'Pick two colours']])
+    html: () => opts('palette', [['house', 'The style’s own', 'Chosen to go together'], ['brand', 'My brand', 'Pick two colours']])
       + (a.palette === 'brand' ? `<div class="cols" style="margin-top:22px"><label>Main<input type="color" id="main" data-k="main" value="${a.main}"></label><label>Highlight<input type="color" id="accent" data-k="accent" value="${a.accent}"></label></div>` : '') + '<p class="warn" id="warn" role="alert"></p>',
-    say: () => a.palette === 'house' ? 'House colours' : `${a.main} and ${a.accent}` },
+    say: () => a.palette === 'house' ? 'The style’s own' : `${a.main} and ${a.accent}` },
   { id: 'music', name: 'Music', bg: '#ef4b35', fg: '#fff', h: 'Background music?', help: 'The music is made by the tool, so there is nothing to license.',
     html: () => opts('music', [['on', 'Soft music', 'Quiet notes under the voice'], ['off', 'No music', 'Voice and sound effects']]), say: () => a.music === 'on' ? 'Soft music' : 'No music' },
   { id: 'platforms', name: 'Post on', bg: '#ffbd2e', fg: '#1b1a2e', h: 'Where will you post it?', help: 'Pick all that fit. You get a caption and hashtags for each one.',
@@ -131,6 +157,8 @@ function preview() {
   r.setProperty('--main', own ? a.main : HOUSE.main); r.setProperty('--accent', own ? a.accent : HOUSE.accent); r.setProperty('--len', `${a.length}s`);
   $('#ptitle').innerHTML = words.slice(0, 14).map((w, n) => n === hit ? `<em>${esc(w)}</em>` : esc(w)).join(' ');
   $('#plen').textContent = `0:${String(a.length).padStart(2, '0')}`.replace('0:60', '1:00');
+  const v = $('#look'), src = a.style === 'auto' ? '' : `styles/${a.style}.mp4`; v.hidden = !src;
+  if (src && v.getAttribute('src') !== src) { v.src = src; if (!still) v.play().catch(() => {}); }
   const m = $('#mark'); m.className = `mark ${a.corner[0]}${a.mark === 'logo' ? ' img' : ''}`; m.textContent = a.mark === 'text' ? a.text : '';
   if (a.mark === 'logo' && a.logo) { const im = new Image(); im.src = a.logo; im.alt = ''; m.append(im); }
   if (steps[i]?.id === 'palette') $('#warn').textContent = own && bright(a.accent) < .2 ? 'This highlight is too dark for captions. Try a lighter one.' : '';
@@ -143,18 +171,18 @@ function show(focus = true) {
     : `<h1 tabindex="-1">Ready to make it?</h1><p class="help">${token ? 'Next, Claude writes the script and shows it to you before drawing.' : 'Copy your answers and paste them in the chat.'}</p><dl>${steps.map((x, n) => `<div><dt>${x.name}</dt><dd>${esc(x.say())}</dd><button type="button" data-go="${n}" aria-label="Change ${x.name}">Change</button></div>`).join('')}</dl><p class="warn" id="warn" role="alert"></p>`;
   $('#back').hidden = i === 0; $('#next').textContent = last ? (token ? 'Make my video' : 'Copy my answers') : i === steps.length - 1 ? 'Review' : 'Next';
   preview();
-  if (focus) ($('#q input[type=text],#q textarea') ?? $('#q h1')).focus({ preventScroll: true });
+  if (focus) ($('#q > input[type=text],#q textarea') ?? $('#q h1')).focus({ preventScroll: true });
 }
 const go = (n) => { i = n; seen = Math.max(seen, n); show(); scrollTo(0, 0); };
-const answers = () => ({ topic: a.topic.trim(), length: Number(a.length), voice: a.voice,
+const answers = () => ({ topic: a.topic.trim(), style: a.style, media: a.media.map(({ file, note }) => ({ file, note: note.trim() })), length: Number(a.length), voice: a.voice,
   watermark: a.mark === 'none' ? null : a.mark === 'text' ? { text: a.text.trim(), corner: a.corner } : { image: a.logoName, corner: a.corner },
   colors: a.palette === 'brand' ? { main: a.main, accent: a.accent } : null, music: a.music === 'on', platforms: a.platforms, notes: a.notes.trim() });
 
 async function finish() {
   const w = $('#warn');
   if (!token) {
-    const text = 'Create a video using my Viral Studio with these answers:\n' + steps.map((s) => `${s.name}: ${s.say()}`).join('\n');
-    try { await navigator.clipboard.writeText(text); w.textContent = 'Copied. Paste it in the chat.'; }
+    const text = 'Create a video using my Viral Studio with these answers:\n' + steps.map((s) => `${s.name}: ${s.say()}`).join('\n') + (a.media.length ? '\nThe pictures and clips are attached to this message.' : '');
+    try { await navigator.clipboard.writeText(text); w.textContent = a.media.length ? 'Copied. Paste it in the chat, and attach your pictures and clips there too.' : 'Copied. Paste it in the chat.'; }
     catch { w.innerHTML = 'Select this text and copy it:<textarea readonly id="copy" aria-label="Your answers"></textarea>'; $('#copy').value = text; $('#copy').select(); }
     return;
   }
@@ -171,13 +199,30 @@ $('#back').addEventListener('click', () => go(i - 1));
 $('#form').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.go) go(Number(b.dataset.go));
+  if (b.dataset.drop) { URL.revokeObjectURL(a.media[b.dataset.drop].url); a.media.splice(b.dataset.drop, 1); show(false); $('#media').focus(); }
   if (b.dataset.idea) { a.topic = b.dataset.idea; $('#topic').value = a.topic; $('#warn').textContent = ''; preview(); }
   if (b.dataset.hear) { player.src = `voices/${b.dataset.hear}.mp3`; player.play().catch(() => {}); }
 });
-$('#form').addEventListener('input', (e) => { const k = e.target.dataset.k; if (k) { a[k] = e.target.value; if ($('#warn')) $('#warn').textContent = ''; preview(); } });
+async function add(files) {
+  let bad = '';
+  for (const f of files) {
+    if (a.media.length >= 12) { bad = 'Up to 12 files fit in one video.'; break; }
+    if (/\.hei[cf]$/i.test(f.name)) { bad = `${f.name} is an iPhone HEIC photo, which the browser can't open. Save it as JPG first.`; continue; }
+    if (!/^image\/(png|jpeg|webp|gif)$|^video\/(mp4|quicktime|webm|x-m4v)$/.test(f.type) || f.size > 300e6) { bad = `${f.name} can't be used. Pick a JPG, PNG, WebP, GIF, MP4, MOV or WebM file under 300 MB.`; continue; }
+    const m = { name: f.name, note: '', clip: f.type.startsWith('video/'), url: URL.createObjectURL(f), file: f.name, busy: Boolean(token) }; a.media.push(m);
+    if (token) fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'PUT', headers: { 'x-key': token }, body: f }).then(async (r) => { const t = await r.text(); if (!r.ok) throw new Error(t); m.file = t; m.busy = false; if ($('#warn') && !a.media.some((x) => x.busy)) $('#warn').textContent = ''; })
+      .catch((e) => { a.media = a.media.filter((x) => x !== m); if (steps[i]?.id === 'media') { show(false); $('#warn').textContent = `${f.name} was not added. ${e instanceof TypeError ? 'This page lost its link to Claude.' : e.message}`; } });
+  }
+  show(false); $('#warn').textContent = bad;
+}
+for (const n of ['dragover', 'dragleave', 'drop']) document.addEventListener(n, (e) => {
+  if (steps[i]?.id !== 'media') return; e.preventDefault(); $('#drop').classList.toggle('over', n === 'dragover'); if (n === 'drop') add([...e.dataTransfer.files]);
+});
+$('#form').addEventListener('input', (e) => { if (e.target.dataset.note) a.media[e.target.dataset.note].note = e.target.value; const k = e.target.dataset.k; if (k) { a[k] = e.target.value; if ($('#warn')) $('#warn').textContent = ''; preview(); } });
 $('#form').addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'logo') {
+  if (t.id === 'media') add([...t.files]);
+  else if (t.id === 'logo') {
     const f = t.files[0]; if (!f) return;
     if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5e6) { $('#warn').textContent = 'Use a PNG, JPG or WebP picture under 5 MB.'; return; }
     const r = new FileReader(); r.onload = () => { a.logo = r.result; a.logoName = f.name; show(false); }; r.readAsDataURL(f);
@@ -189,7 +234,7 @@ $('#form').addEventListener('change', (e) => {
 $('#ray').innerHTML = Array.from({ length: 12 }, (_, n) => `<rect x="130" y="100" width="10" height="24" rx="5" transform="rotate(${n * 30} 135 200)"/>`).join('');
 
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({ a, i, seen }));
+hot?.snapshot(() => ({ a: { ...a, media: [] }, i, seen }));
 const start = async (d) => {
   if (d?.a) { Object.assign(a, d.a); i = d.i; seen = d.seen; }
   else if (token) try { Object.assign(a, await (await fetch('/api/last', { headers: { 'x-key': token } })).json()); } catch {}

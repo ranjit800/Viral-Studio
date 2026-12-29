@@ -1,0 +1,20 @@
+{
+  "title": "Why countries really join other wars",
+  "length": 30,
+  "style": "atlas",
+  "voice": "am_michael",
+  "beats": [
+    { "id": "hook", "say": "Countries rarely join someone else's war just to help.",
+      "sfx": [{ "at": "hook:join", "type": "whoosh" }, { "at": "hook:help", "type": "pop" }] },
+    { "id": "russia", "say": "In 2015, Russia sent jets into Syria, home to its only naval base on the Mediterranean.",
+      "sfx": [{ "at": "russia:jets", "type": "whoosh" }, { "at": "russia:base", "type": "pop" }] },
+    { "id": "iran", "say": "Iran spent billions there, and kept a supply route open, from Tehran all the way to Beirut.",
+      "sfx": [{ "at": "iran:billions", "type": "pop" }, { "at": "iran:Beirut", "type": "pop" }] },
+    { "id": "proxy", "say": "In Yemen, Libya, and Ukraine, outside powers picked a side and sent weapons.",
+      "sfx": [{ "at": "proxy:Yemen", "type": "pop" }, { "at": "proxy:Libya", "type": "pop" }, { "at": "proxy:Ukraine", "type": "pop" }] },
+    { "id": "thing", "say": "Often, it's about a base, a pipeline, or a corridor they can't afford to lose.",
+      "sfx": [{ "at": "thing:base", "type": "pop" }, { "at": "thing:pipeline", "type": "pop" }, { "at": "thing:corridor", "type": "pop" }] },
+    { "id": "end", "say": "When a country says it's helping, look at the map.", "hold": 0.9,
+      "sfx": [{ "at": "end:look", "type": "whoosh" }] }
+  ]
+}

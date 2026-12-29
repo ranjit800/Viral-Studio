@@ -2,8 +2,9 @@
 const LIMITS = { youtubeTitle: 100, youtubeDescription: 5000, youtubeTags: 500, caption: 2200, hashtags: 5 };
 const tags = (list) => list.map((t) => `#${t.replace(/^#/, '')}`).join(' ');
 
-export const youtubeDescription = (p) => [p.youtube.description, tags(p.youtube.hashtags)].join('\n\n');
-const caption = (x) => [x.caption, tags(x.hashtags)].join('\n\n');
+const credits = (p) => (p.credits?.length ? `Photos (Wikimedia Commons):\n${p.credits.map((c) => `${c.title}, by ${c.by}, ${c.licence}: ${c.page}`.replace(/[<>]/g, '')).join('\n')}` : '');
+export const youtubeDescription = (p) => [p.youtube.description, credits(p), tags(p.youtube.hashtags)].filter(Boolean).join('\n\n');
+const caption = (x, p) => [x.caption, p?.credits?.length ? `Photos: ${[...new Set(p.credits.map((c) => `${c.by} (${c.licence})`))].join(', ')}, Wikimedia Commons` : '', tags(x.hashtags)].filter(Boolean).join('\n\n');
 
 export function checkPost(p) {
   const bad = [];
@@ -21,7 +22,7 @@ export function checkPost(p) {
     y.titles?.forEach((t) => need(t.length <= LIMITS.youtubeTitle && !/[<>]/.test(t), `youtube title is over ${LIMITS.youtubeTitle} characters or has < or >: ${t}`));
     need(Buffer.byteLength(youtubeDescription(p)) <= LIMITS.youtubeDescription && !/[<>]/.test(y.description), 'youtube: description is too long or has < or >');
     need((y.tags ?? []).reduce((n, t) => n + t.length + (/\s/.test(t) ? 3 : 1), 0) <= LIMITS.youtubeTags, 'youtube: tags are too long');
-    for (const k of ['instagram', 'tiktok']) need(p[k].caption && caption(p[k]).length <= LIMITS.caption, `${k}: caption is missing or over ${LIMITS.caption} characters`);
+    for (const k of ['instagram', 'tiktok']) need(p[k].caption && caption(p[k], p).length <= LIMITS.caption, `${k}: caption is missing or over ${LIMITS.caption} characters`);
   }
   if (bad.length) throw new Error(`post.json needs fixing:\n- ${bad.join('\n- ')}`);
   return p;
@@ -31,8 +32,8 @@ export function postText(p) {
   const y = p.youtube, part = (t, body) => `===== ${t} =====\n\n${body}\n`;
   return [
     part('YOUTUBE SHORTS', `Title:\n${y.titles[0]}\n\nOther titles to try:\n${y.titles.slice(1).map((t) => `- ${t}`).join('\n') || '-'}\n\nDescription:\n${youtubeDescription(p)}\n\nTags:\n${(y.tags ?? []).join(', ')}`),
-    part('INSTAGRAM REELS', caption(p.instagram)),
-    part('TIKTOK', caption(p.tiktok)),
+    part('INSTAGRAM REELS', caption(p.instagram, p)),
+    part('TIKTOK', caption(p.tiktok, p)),
     part('FIRST COMMENT', p.firstComment ?? '-'),
   ].join('\n');
 }

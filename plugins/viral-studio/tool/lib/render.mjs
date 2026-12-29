@@ -2,16 +2,27 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 
 const TYPES = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+
+const require = createRequire(import.meta.url), sets = {};
+/** /art/icon/x.svg, /art/line/x.svg and /art/flag/xx.svg, from the installed picture sets. */
+export async function art(kind, file) {
+  const id = path.basename(file, '.svg');
+  if (kind === 'flag') return (await fs.readFile(path.join(path.dirname(require.resolve('flag-icons/package.json')), 'flags/4x3', `${id}.svg`), 'utf8')).replace('<svg', '<svg width="640" height="480"');
+  const set = (sets[kind] ??= JSON.parse(await fs.readFile(require.resolve({ icon: '@iconify-json/fluent-emoji-flat', line: '@iconify-json/tabler' }[kind] + '/icons.json'), 'utf8')));
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 ${set.width} ${set.height}">${set.icons[id].body}</svg>`;
+}
 
 /** /engine/ comes from the tool, /video/ from the video's own folder. */
 function serve(engine, dir) {
   const server = http.createServer(async (req, res) => {
     try {
       const [, top, ...rest] = decodeURIComponent(new URL(req.url, 'http://x').pathname).split('/');
+      if (top === 'art') return res.end(await art(...rest).then((x) => (res.writeHead(200, { 'content-type': TYPES['.svg'] }), x)));
       const root = { engine, video: dir }[top], file = path.join(root, ...rest);
       if (!file.startsWith(root + path.sep)) throw 0;
       const body = await fs.readFile(file);
@@ -57,6 +68,18 @@ function run(bin, args) {
     p.stderr.on('data', (d) => (err += d)); p.on('error', no);
     p.on('close', (c) => (c ? no(new Error(err.slice(-1500))) : ok(err)));
   });
+}
+
+/** Splits a clip into pictures, so that any frame can be drawn at any time. The first 20 seconds, at most 1080 x 1920. */
+export async function clipFrames(bin, file, to) {
+  const { mtimeMs } = await fs.stat(file), info = path.join(to, 'info.json');
+  if (JSON.parse(await fs.readFile(info, 'utf8').catch(() => '{}')).mtimeMs === mtimeMs) return;
+  console.log(`  reading the clip ${path.basename(file)}`);
+  await fs.rm(to, { recursive: true, force: true }); await fs.mkdir(to, { recursive: true });
+  const log = await run(bin, ['-t', '20', '-i', file, '-vf', "fps=30,scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease", '-q:v', '3', path.join(to, '%05d.jpg')]);
+  const size = [...log.matchAll(/Video: mjpeg.*?, (\d+)x(\d+)/g)].at(-1), count = (await fs.readdir(to)).length;
+  if (!count || !size) throw new Error(`Could not read the clip ${file}`);
+  await fs.writeFile(info, JSON.stringify({ mtimeMs, count, width: +size[1], height: +size[2] }));
 }
 
 /** Two-pass loudness to -14 LUFS, the level the short-video apps play at. */

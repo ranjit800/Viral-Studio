@@ -88,7 +88,7 @@ node --version
 ## 4. What happens next
 
 1. Claude sets up the tool. The first time takes a few minutes.
-2. The **question screen** opens in your browser. Answer the questions and click **Make my video**. If it doesn't open, use the link Claude shows you.
+2. The **question screen** opens in your browser. Answer the questions, pick an animation style from the moving previews, add your own pictures or clips if you have any, and click **Make my video**. If it doesn't open, use the link Claude shows you.
 3. Go back to the chat. Claude shows you the script. Say yes, or say what to change.
 4. Claude draws the scenes and makes the video.
 5. Your files are in `videos/<name>/out/`: the video, `cover.jpg`, `subtitles.srt` and `post.txt`.
@@ -114,6 +114,8 @@ Say **"Connect my YouTube"** and Claude guides you. You need a free Google Cloud
 | "Could not open Chrome or Edge" | Install Chrome or Edge |
 | "FFmpeg was not found" | On Windows run `winget install Gyan.FFmpeg`, then open a new terminal |
 | The voice does not download | Check that your network allows `huggingface.co` |
+| "The photo library is busy" | Wait a few minutes. The rest of the video still works |
+| An iPhone photo (HEIC) is refused | Save or send it as JPG first |
 | You reached your Claude limit | Wait for it to reset. Your files are saved, so you can continue |
 
 ## 7. Update or remove

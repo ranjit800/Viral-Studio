@@ -1,7 +1,16 @@
-// The house style: flat cut-paper shapes, one solid colour per scene, thick ink-free forms.
+// Helpers that every scene can use. The colours and lettering come from the video's style (styles.js).
 // Colour carries meaning, so keep a colour for one idea through a whole video.
+import { STYLES } from './styles.js';
 export const W = 1080, H = 1920;
-export const C = { ink: '#1b1a2e', paper: '#f7efe0', tomato: '#ef4b35', sky: '#3f7cf4', sun: '#ffbd2e', mint: '#a9dcc3', plum: '#5b3a8c', skin: '#c98158', hair: '#2b1d2a' };
+/** Colours of the current style: ink (dark), paper (light), tomato, sky, sun, mint, plum, skin, hair. */
+export const C = { ...STYLES.cut.colors };
+/** The current style: font, map colours and so on. */
+export const T = { name: 'cut', ...STYLES.cut };
+export function setStyle(name = 'cut', colors) {
+  if (!STYLES[name]) throw new Error(`There is no style "${name}". Use ${Object.keys(STYLES).join(', ')}.`);
+  Object.assign(T, { name }, STYLES[name]); Object.assign(C, STYLES[name].colors, colors);
+}
+export const font = (size, face = T.font) => `800 ${size}px ${face}`;
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, p) => a + (b - a) * p;
@@ -14,7 +23,38 @@ export const ease = {
 /** 0 to 1, starting at time a and taking d seconds. */
 export const go = (t, a, d = 0.5, e = ease.out) => e(clamp((t - a) / d));
 
-export function bg(c, color) { c.fillStyle = color; c.fillRect(0, 0, W, H); }
+/** Background of the scene. In cut, give a colour. The other styles have a surface of their own, tinted by the colour if you give one. */
+export function bg(c, color) {
+  if (T.name === 'cut' && !color) color = C.sky;
+  if (T.name === 'atlas') {
+    const g = c.createRadialGradient(W / 2, 760, 100, W / 2, 760, 1300); g.addColorStop(0, color ?? '#1a4258'); g.addColorStop(1, T.map.space);
+    c.fillStyle = g;
+  } else if (T.name === 'dossier') c.fillStyle = color ?? '#b98f5e';
+  else c.fillStyle = color ?? '#0f3b8c';
+  if (T.name === 'cut') c.fillStyle = color;
+  c.fillRect(0, 0, W, H);
+  if (T.name === 'dossier') { // a cork board, darker at the edges
+    c.save(); c.globalAlpha = 0.5; c.fillStyle = c.createPattern(cork(), 'repeat'); c.fillRect(0, 0, W, H); c.restore();
+    vignette(c, 'rgb(50 25 5 / .5)');
+  }
+  if (T.name === 'blueprint') {
+    c.save(); c.strokeStyle = '#fff';
+    for (const [step, a, w] of [[45, 0.07, 2], [225, 0.16, 3]]) { c.globalAlpha = a; c.lineWidth = w; c.beginPath(); for (let x = 0; x <= W; x += step) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 0; y <= H; y += step) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke(); }
+    c.restore(); vignette(c, 'rgb(3 14 46 / .55)');
+  }
+}
+export function vignette(c, color = 'rgb(0 0 0 / .45)') {
+  const g = c.createRadialGradient(W / 2, 800, 500, W / 2, 860, 1250); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, color);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
+const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+let corkTile;
+function cork() {
+  if (corkTile) return corkTile;
+  const r = rng(7), k = new OffscreenCanvas(420, 420), x = k.getContext('2d');
+  for (let i = 0; i < 2600; i++) { x.fillStyle = ['#7d5730', '#d9b482', '#96693b', '#e6c697'][Math.floor(r() * 4)]; x.globalAlpha = 0.25 + r() * 0.5; x.beginPath(); x.ellipse(r() * 420, r() * 420, 1 + r() * 5, 1 + r() * 3, r() * 3, 0, 7); x.fill(); }
+  return (corkTile = k);
+}
 
 export function at(c, x, y, s, rot, fn) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); fn(); c.restore(); }
 
@@ -31,15 +71,24 @@ export function curve(c, x0, x1, f, { color, width = 26, dash = null, alpha = 1 
   c.beginPath(); for (let x = x0; x < x1; x += 5) c.lineTo(x, f(x)); c.lineTo(x1, f(x1)); c.stroke(); c.restore();
 }
 
-/** Text on a tilted paper tag. show: 0 to 1. */
-export function tag(c, text, x, y, { size = 76, color = C.ink, on = C.paper, rot = -0.03, show = 1 } = {}) {
+/** A short label, drawn the way the style does it. show: 0 to 1. */
+export function tag(c, text, x, y, { size = 76, color, on, rot, show = 1 } = {}) {
   if (show <= 0) return;
-  at(c, x, y, show, rot, () => {
-    c.font = `800 ${size}px Display`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const w = c.measureText(text).width + size * 0.8;
-    box(c, 0, 0, w, size * 1.45, size * 0.3, on); c.fillStyle = color; c.fillText(text, 0, size * 0.05);
+  if (T.upper) text = text.toUpperCase();
+  const flat = T.name === 'atlas' || T.name === 'blueprint';
+  at(c, x, y, flat ? 1 : show, rot ?? (flat ? 0 : -0.03), () => {
+    c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const tw = c.measureText(text).width, w = tw + size * 0.8, h = size * 1.45;
+    if (T.name === 'cut') { box(c, 0, 0, w, h, size * 0.3, on ?? C.paper); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.05); return; }
+    if (T.name === 'dossier') { shadow(c, 14, 6); box(c, 0, 0, w, h, 3, on ?? C.paper); noShadow(c); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.1); return; }
+    // atlas and blueprint: the label opens from its left edge
+    c.beginPath(); c.rect(-w / 2 - 20, -h, (w + 40) * clamp(show), h * 2); c.clip();
+    if (T.name === 'atlas') { box(c, 0, 0, w, h, 4, on ?? C.ink); box(c, -w / 2 + size * 0.07, 0, size * 0.14, h, 0, on ? C.ink : C.sun); c.fillStyle = color ?? C.paper; c.fillText(text, size * 0.07, size * 0.04); }
+    else { box(c, 0, 0, w, h, 0, on ?? '#0b2f73'); c.strokeStyle = color ?? C.paper; c.lineWidth = 5; c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = color ?? C.paper; c.fillText(text, 0, 0); }
   });
 }
+export function shadow(c, blur = 24, y = 10, color = 'rgb(0 0 0 / .45)') { c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetY = y; }
+export function noShadow(c) { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; }
 
 /** Person from the front. phones: 0 (off, above) to 1 (on). mood: -1 wincing, 1 calm. talk: 0 to 1 mouth opening. */
 export function person(c, x, y, s, { phones = 1, mood = 1, talk = 0, shirt = C.sky, tilt = 0, cup = C.sun } = {}) {
@@ -101,12 +150,137 @@ export function grain(c, n) {
       x.putImageData(d, 0, 0); return k;
     });
   }
-  c.save(); c.scale(2, 2); c.fillStyle = c.createPattern(tiles[n % 4], 'repeat'); c.fillRect(0, 0, W, H); c.restore();
+  c.save(); c.globalAlpha = Math.min(1, T.grain); c.scale(2, 2); c.fillStyle = c.createPattern(tiles[n % 4], 'repeat'); c.fillRect(0, 0, W, H); c.restore();
 }
 
 /** Loads a picture from the video's assets folder. Use inside preload(). */
-export async function image(url) { const i = new Image(); i.src = url; await i.decode(); return i; }
+export async function image(url) { const i = new Image(); i.src = url; await i.decode().catch(() => { throw new Error(`Could not load the picture ${url}`); }); return i; }
+const waiting = new Set(), frames = new Map();
+/** Loads whatever clip frames the last drawing still needed. True means: draw again. */
+export async function settle() {
+  if (!waiting.size) return false;
+  const need = [...waiting]; waiting.clear();
+  await Promise.all(need.map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`Missing clip frame ${u}`); frames.set(u, await createImageBitmap(await r.blob())); }));
+  for (const k of [...frames.keys()].slice(0, Math.max(0, frames.size - 12))) { frames.get(k).close(); frames.delete(k); }
+  return true;
+}
+/** A video clip from the assets folder, without its sound. Use inside preload(). Draw it with picture(c, clip.at(t), ...): at() gives the frame for that second, and it loops. */
+export async function clip(url) {
+  const base = url.replace('/video/', '/video/.cache/clips/'), r = await fetch(`${base}/info.json`); if (!r.ok) throw new Error(`Could not load the clip ${url}`);
+  const { count, width, height } = await r.json();
+  return { width, height, duration: count / 30, at(t, from = 0) { const u = `${base}/${String((Math.max(0, Math.floor((t + from) * 30)) % count) + 1).padStart(5, '0')}.jpg`; if (frames.has(u)) return frames.get(u); waiting.add(u); return new OffscreenCanvas(width, height); } };
+}
+/** Picture that fills the whole screen and moves slowly, darker at the bottom for the captions. from and to: { zoom, x, y }, with x and y from -1 to 1. */
+export function backdrop(c, img, p, { from = { zoom: 1.05 }, to = { zoom: 1.2 }, dark = 0.55 } = {}) {
+  const z = lerp(from.zoom ?? 1.1, to.zoom ?? 1.1, p), k = Math.max(W / img.width, H / img.height) * z, w = img.width * k, h = img.height * k;
+  const x = lerp(from.x ?? 0, to.x ?? 0, p), y = lerp(from.y ?? 0, to.y ?? 0, p);
+  c.save(); if (T.name === 'dossier') c.filter = 'saturate(.7) contrast(1.05) sepia(.15)'; if (T.name === 'blueprint') c.filter = 'grayscale(1)';
+  c.drawImage(img, W / 2 - w / 2 - (x * (w - W)) / 2, H / 2 - h / 2 - (y * (h - H)) / 2, w, h); c.restore();
+  if (T.name === 'blueprint') { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#4f86e8'; c.fillRect(0, 0, W, H); c.restore(); }
+  const g = c.createLinearGradient(0, 0, 0, H); for (const [s, a] of [[0, 0.5], [0.2, 0.05], [0.5, 0.05], [0.78, 1], [1, 1.2]]) g.addColorStop(s, `rgb(5 10 18 / ${Math.min(1, a * dark)})`);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
 /** Picture cropped to fill a rounded frame. */
 export function photo(c, img, x, y, w, h, r = 40, rot = 0) {
   at(c, x, y, 1, rot, () => { c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, r); c.clip(); const k = Math.max(w / img.width, h / img.height); c.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); });
 }
+
+/** A picture shown the way the style does it: paper card, wide print, taped photo or blue print. show: 0 to 1. natural keeps its true colours, for a product or a logo. */
+export function picture(c, img, x, y, w, h, { show = 1, rot, label, zoom = 1, natural = false } = {}) {
+  if (show <= 0) return;
+  const s = T.name, turn = rot ?? { cut: -0.02, atlas: 0, dossier: -0.035, blueprint: 0 }[s], pad = { cut: 22, atlas: 10, dossier: 26, blueprint: 0 }[s], foot = label ? 84 : pad;
+  c.save(); c.globalAlpha *= s === 'dossier' || s === 'cut' ? clamp(show * 3) : clamp(show);
+  const p = s === 'dossier' ? 1.25 - 0.25 * show : s === 'cut' ? show : 0.94 + 0.06 * show;
+  at(c, x, y, p, turn * show, () => {
+    if (pad) { shadow(c, 40, 18); box(c, 0, (foot - pad) / 2, w + pad * 2, h + pad + foot, s === 'cut' ? 46 : 3, C.paper); noShadow(c); }
+    c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, s === 'cut' ? 30 : 0); c.clip();
+    const k = Math.max(w / img.width, h / img.height) * zoom;
+    if (s === 'blueprint' && !natural) c.filter = 'grayscale(1) contrast(1.2)';
+    if (s === 'dossier' && !natural) c.filter = 'saturate(.75) contrast(1.05)';
+    c.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); c.filter = 'none';
+    if (s === 'blueprint' && !natural) { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#6fa8ff'; c.fillRect(-w / 2, -h / 2, w, h); }
+    c.restore();
+    if (s === 'blueprint') { c.strokeStyle = C.paper; c.lineWidth = 6; c.strokeRect(-w / 2, -h / 2, w, h); }
+    if (label) { let z = 48; do c.font = font(z--); while (c.measureText(label).width > w && z > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = s === 'blueprint' ? C.paper : C.ink; c.fillText(label, 0, h / 2 + 46); }
+    if (s === 'dossier') tape(c, 0, -h / 2 - pad, 210, 0.05);
+  });
+  c.restore();
+}
+
+/** Colour pictogram, such as await art('ship'). Find names with find.mjs. Use inside preload(). */
+export const art = (name) => image(`/art/icon/${name}.svg`);
+/** Flag by country code, such as await flag('IN'). Use inside preload(). */
+export const flag = (code) => image(`/art/flag/${code.toLowerCase()}.svg`);
+/** Draws a pictogram or flag. show: 0 to 1. */
+export function stick(c, img, x, y, size, { rot = 0, show = 1, lift = 1 } = {}) {
+  if (show <= 0) return;
+  const h = (size * img.height) / img.width;
+  at(c, x, y, show, rot, () => { if (lift) shadow(c, 26 * lift, 12 * lift, 'rgb(0 0 0 / .35)'); c.drawImage(img, -size / 2, -h / 2, size, h); });
+}
+/** Round flag with a pale rim, for maps and lists. */
+export function badge(c, img, x, y, r, show = 1) {
+  if (show <= 0) return;
+  at(c, x, y, show, 0, () => { shadow(c); disc(c, 0, 0, r + r * 0.12, C.paper); noShadow(c); c.beginPath(); c.arc(0, 0, r, 0, 7); c.clip(); const k = (r * 2) / img.height; c.drawImage(img, -img.width * k / 2, -r, img.width * k, r * 2); });
+}
+
+// Desk pieces, made for dossier ------------------------------------------------------------
+export function tape(c, x, y, w = 200, rot = 0) { at(c, x, y, 1, rot, () => { c.fillStyle = 'rgb(240 225 170 / .78)'; c.beginPath(); c.moveTo(-w / 2, -30); for (let i = 0; i <= 6; i++) c.lineTo(-w / 2 + (i % 2) * 9, -30 + i * 10); for (let i = 6; i >= 0; i--) c.lineTo(w / 2 - (i % 2) * 9, -30 + i * 10); c.fill(); }); }
+/** Sheet of paper. fn draws on it, with 0,0 at its middle. */
+export function sheet(c, x, y, w, h, { rot = 0, show = 1, color = C.paper, lines = false } = {}, fn = () => {}) {
+  if (show <= 0) return;
+  at(c, x, y + (1 - show) * 1500, 1, rot + (1 - show) * 0.25, () => {
+    shadow(c, 46, 20); box(c, 0, 0, w, h, 4, color); noShadow(c);
+    if (lines) { c.strokeStyle = 'rgb(60 90 140 / .22)'; c.lineWidth = 3; for (let v = -h / 2 + 130; v < h / 2 - 30; v += 74) { c.beginPath(); c.moveTo(-w / 2 + 30, v); c.lineTo(w / 2 - 30, v); c.stroke(); } }
+    fn();
+  });
+}
+/** Text that types itself. y is the first line. */
+export function typed(c, text, x, y, show, { size = 58, color = C.ink, align = 'left', lead = 1.35, face } = {}) {
+  c.font = font(size, face); c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color;
+  let n = Math.round(text.length * clamp(show));
+  text.split('\n').forEach((l, i) => { if (n > 0) c.fillText(l.slice(0, n), x, y + i * size * lead); n -= l.length + 1; });
+}
+/** Hand-drawn ring around something. */
+export function ring(c, x, y, rx, ry, show, { color = C.tomato, width = 13 } = {}) {
+  if (show <= 0) return;
+  c.save(); c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round'; c.beginPath();
+  for (let i = 0; i <= 90 * clamp(show); i++) { const a = -2.3 + (i / 90) * 7.1, k = 1 + 0.05 * Math.sin(a * 1.7) + i / 1400; c.lineTo(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k); }
+  c.stroke(); c.restore();
+}
+/** Marker stroke under a word. */
+export function underline(c, x, y, w, show, { color = C.tomato, width = 13 } = {}) { curve(c, x - w / 2, x - w / 2 + w * clamp(show), (v) => y + Math.sin((v - x) / 55) * 5 - (v - x) * 0.02, { color, width }); }
+/** Rubber stamp. */
+export function stamp(c, text, x, y, { size = 110, color = C.tomato, rot = -0.14, show = 1 } = {}) {
+  if (show <= 0) return;
+  c.save(); c.globalAlpha *= clamp(show * 2) * 0.88; if (T.name === 'dossier') c.globalCompositeOperation = 'multiply';
+  at(c, x, y, 1.7 - 0.7 * show, rot, () => { c.font = font(size, 'Map'); c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(text).width + size * 0.7; c.strokeStyle = c.fillStyle = color; c.lineWidth = size * 0.09; c.beginPath(); c.roundRect(-w / 2, -size * 0.78, w, size * 1.56, 14); c.stroke(); c.fillText(text, 0, size * 0.04); });
+  c.restore();
+}
+/** Red string between two pins. */
+export function string(c, [x0, y0], [x1, y1], show, color = C.tomato) {
+  if (show <= 0) return; const p = clamp(show), x = lerp(x0, x1, p), y = lerp(y0, y1, p);
+  c.save(); shadow(c, 8, 8); c.strokeStyle = color; c.lineWidth = 7; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x) / 2, (y0 + y) / 2 + 34 * p, x, y); c.stroke();
+  for (const [a, b] of p === 1 ? [[x0, y0], [x1, y1]] : [[x0, y0]]) disc(c, a, b, 17, color); c.restore();
+}
+
+// Lines that draw themselves, made for blueprint -------------------------------------------
+/** Outline pictogram, such as await outline('rocket'). Find names with find.mjs. Use inside preload(). */
+export async function outline(name) {
+  const paths = [...(await (await fetch(`/art/line/${name}.svg`)).text()).matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+  if (!paths.length) throw new Error(`There is no outline "${name}". Search with find.mjs.`);
+  return paths.map((d) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); return { path: new Path2D(d), length: e.getTotalLength() }; });
+}
+/** Draws an outline, line after line. show: 0 to 1. */
+export function sketch(c, lines, x, y, size, { show = 1, color = C.paper, width = 9, rot = 0 } = {}) {
+  if (show <= 0) return;
+  const k = size / 24, all = lines.reduce((s, l) => s + l.length, 0); let left = all * clamp(show);
+  at(c, x, y, k, rot, () => { c.translate(-12, -12); c.strokeStyle = color; c.lineWidth = width / k; c.lineCap = c.lineJoin = 'round'; for (const l of lines) { if (left <= 0) break; c.setLineDash([Math.min(left, l.length + 1), 999]); c.stroke(l.path); left -= l.length; } c.setLineDash([]); });
+}
+/** Line from a point on a drawing to a short note. */
+export function callout(c, x0, y0, x1, y1, text, show, { size = 50, color = C.paper } = {}) {
+  if (show <= 0) return; const p = clamp(show * 1.6), q = clamp(show * 2.2 - 1), dir = Math.sign(x1 - x0) || 1;
+  c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = 5; disc(c, x0, y0, 12 * p, color); c.beginPath(); c.moveTo(x0, y0); c.lineTo(lerp(x0, x1, p), lerp(y0, y1, p)); if (p === 1) c.lineTo(x1 + dir * 50, y1); c.stroke();
+  c.font = font(size); c.textBaseline = 'bottom'; c.textAlign = dir > 0 ? 'left' : 'right'; c.fillText(text.slice(0, Math.round(text.length * q)), x1, y1 - 10); c.restore();
+}
+/** Counts up to a number while it appears. */
+export const count = (to, show, digits = 0) => (to * clamp(show)).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
