@@ -3,8 +3,8 @@ const LIMITS = { youtubeTitle: 100, youtubeDescription: 5000, youtubeTags: 500, 
 const tags = (list) => list.map((t) => `#${t.replace(/^#/, '')}`).join(' ');
 
 const credits = (p) => (p.credits?.length ? `Photos (Wikimedia Commons):\n${p.credits.map((c) => `${c.title}, by ${c.by}, ${c.licence}: ${c.page}`.replace(/[<>]/g, '')).join('\n')}` : '');
-export const youtubeDescription = (p) => [p.youtube.description, credits(p), tags(p.youtube.hashtags)].filter(Boolean).join('\n\n');
-const caption = (x, p) => [x.caption, p?.credits?.length ? `Photos: ${[...new Set(p.credits.map((c) => `${c.by} (${c.licence})`))].join(', ')}, Wikimedia Commons` : '', tags(x.hashtags)].filter(Boolean).join('\n\n');
+export const youtubeDescription = (p) => [p.youtube.description, credits(p), p.voiceCredit, tags(p.youtube.hashtags)].filter(Boolean).join('\n\n');
+const caption = (x, p) => [x.caption, p?.credits?.length ? `Photos: ${[...new Set(p.credits.map((c) => `${c.by} (${c.licence})`))].join(', ')}, Wikimedia Commons` : '', p?.voiceCredit, tags(x.hashtags)].filter(Boolean).join('\n\n');
 
 export function checkPost(p) {
   const bad = [];
@@ -14,7 +14,7 @@ export function checkPost(p) {
     if (!p[k]) { bad.push(`"${k}" is missing`); continue; }
     const h = p[k].hashtags ?? [];
     need(h.length >= 1 && h.length <= LIMITS.hashtags, `${k}: use 1 to ${LIMITS.hashtags} hashtags`);
-    need(h.every((t) => /^#?[\p{L}\p{N}_]+$/u.test(t)), `${k}: hashtags can't have spaces or symbols`);
+    need(h.every((t) => /^#?[\p{L}\p{M}\p{N}_]+$/u.test(t)), `${k}: hashtags can't have spaces or symbols`);
   }
   if (!bad.length) {
     const y = p.youtube;

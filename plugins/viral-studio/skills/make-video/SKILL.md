@@ -22,14 +22,14 @@ A new video starts with the question screen, not with questions in the chat. Aft
 - It waits for the person, up to 30 minutes, so run it in the background and continue when it finishes. If you can't, run it in the foreground with the longest timeout you have.
 - It prints a link. Give the person that link in case the browser didn't open.
 - It prints `ANSWERS` and the answers, and saves them in `videos/answers.json`. It remembers voice, logo, colours and music for next time.
-- If their message already gives the topic and other choices and they want no questions, skip the screen and use 30 seconds, `af_heart`, no logo, the style that fits the topic, its own colours and music for the rest.
+- If their message already gives the topic and other choices and they want no questions, skip the screen and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
-- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: topic; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds); voice; logo or watermark and which top corner; colours; music; where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
+- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: topic; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds); language (English, Hindi or Bengali); voice; logo or watermark and which top corner; colours; music; where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
 
 Using the answers:
 - `style` goes in as it is. If it is `auto`, or missing from pasted answers, pick the style from the table below and say which one when you show the script. If they picked one that doesn't suit the topic, use it anyway.
 - `media` lists their own pictures and clips, with a note on what each shows. See "Their own pictures and clips".
-- `length`, `voice` and `music` go into `video.json` as they are.
+- `length`, `language`, `voice` and `music` go into `video.json` as they are. See "Languages".
 - `watermark` goes in as it is. For an image, copy `videos/assets/logo.*` to the same path inside the video's own folder.
 - `colors` has `main` and `accent`. Set `sky` to `main` and `sun` to `accent`, use `main` as the leading colour, and check that text stays readable.
 - `platforms` says which post text to show at the end.
@@ -37,6 +37,16 @@ Using the answers:
 - If the topic is broad, pick the most surprising angle and say which one when you show the script.
 
 For a change to a finished video, don't open the screen. Ask only what you need to know.
+
+## Languages
+- `language` is `en`, `hi` or `bn`. The voice must speak the same language, or the command stops.
+- Write the script in that language and its own script: Devanagari for Hindi, Bengali letters for Bengali. Write it fresh in natural, everyday speech. Don't translate an English script word by word.
+- Common English words are fine where people really say them. Spell them in Hindi or Bengali letters if the voice should say them the local way.
+- Tags in the pictures, the cover, the titles, captions and first comment use the same language. Hashtags can mix it with English. Keep the chat in the language the person writes in, and show the script with a short English meaning if they write in English.
+- End sentences with `।`, `?` or `!`. `at('शब्द')` and `beat:word` take the word exactly as written in `say`, without punctuation.
+- Hindi and Bengali word times are estimated from the sounds and the pauses, so they can be about 0.2 seconds off. English ones are measured. Put a comma before a word that a big move depends on.
+- Hindi and Bengali take longer to say. Aim for about 20% fewer words than the table under "Steps", then check the length NOTE.
+- You can't hear the result. Ask the person to listen for wrongly said names and numbers, and respell those words.
 
 ## Match the pictures to the topic
 The video must look like its topic. A viewer with the sound off should know what it is about. Never carry the look or the drawings of an earlier video over to a new topic.
@@ -47,6 +57,10 @@ The video must look like its topic. A viewer with the sound off should know what
 | People, true stories, crime, mysteries, companies, money, news | `dossier` | Real photos, typed notes, documents, red marker, stamps, string |
 | Body, mind, food, animals, nature, everyday science | `cut` | The thing itself, drawn large, and what happens inside it |
 | Machines, technology, space, buildings, numbers | `blueprint` | Line drawings that build up, cutaways, notes with leader lines, counting numbers |
+| Lessons, maths, study tips, how-to | `chalk` | Chalk drawings that build up step by step, sums, labelled diagrams |
+| AI, apps, the internet, gaming, the future | `neon` | Glowing outlines, networks, screens, signals that travel |
+| Sport, myths, jokes, surprising mistakes | `comic` | Big characters and objects with thick outlines, bursts, speed lines |
+| Food, music, films, brands, culture, nostalgia | `retro` | Large simple shapes, warm stripes, sun rays, the object as a poster |
 
 The style sets the look, not the content. A map works in every style, and so do photos.
 
@@ -88,9 +102,11 @@ Results are in `videos/<name>/out/`.
 - `beats[].say` is what the voice says. `hold` adds a pause in seconds.
 - `sfx`: `hum`, `whoosh`, `pop` or `clap`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic.
 - `quiet` lists spans without background notes. `"music": false` turns them off.
-- `voice` is a Kokoro voice, such as `af_heart`, `am_michael`, `bf_emma` or `bm_george`. English only.
+- `language`: `en` (the default), `hi` or `bn`.
+- `voice`: English `af_heart`, `af_bella`, `af_sarah`, `af_nicole` (whisper), `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep), `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`. Hindi `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`. Bengali `bn_15` and `bn_12` (women), `bn_0` and `bn_9` (men). The first Bengali video downloads 77 MB, and the post text gets a credit line for the voice by itself. Keep it: the licence asks for it.
+- `speed` changes how fast the voice talks. 1 is normal; stay between 0.9 and 1.15.
 
-- `style`: `atlas`, `dossier`, `cut` or `blueprint`.
+- `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic` or `retro`.
 - `media`: the person's own files, such as `["assets/shop.jpg"]`. The command prints a NOTE for any that no scene uses.
 - `borders`: `india` (the default) draws India's outline as the Government of India does. `world` draws the lines of control. Crimea is part of Ukraine in both, as in the UN General Assembly resolutions.
 - `length` is the number of seconds they asked for. The command warns when the video is more than 10% off.

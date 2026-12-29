@@ -1,0 +1,11 @@
+{
+  "title": "The knuckleball",
+  "style": "comic",
+  "language": "en",
+  "voice": "am_puck",
+  "beats": [
+    { "id": "one", "say": "Kick it with no spin" },
+    { "id": "two", "say": "and the ball starts to wobble!" }
+  ],
+  "music": true
+}

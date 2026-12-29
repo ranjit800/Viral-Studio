@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Viral Studio video setup</title>
-<meta name="claude:search" content="A step-by-step form for setting up a short vertical explainer video. The person answers ten questions, such as topic, animation style shown as moving previews, length, voice, own pictures, logo and colours, and a phone preview changes as they answer. Bold flat cut-paper colours, one per question. Also called a video brief form or wizard.">
+<meta name="claude:search" content="A step-by-step form for setting up a short vertical explainer video. The person answers eleven questions, such as topic, animation style shown as moving previews, length, language, voice, own pictures, logo and colours, and a phone preview changes as they answer. Bold flat cut-paper colours, one per question. Also called a video brief form or wizard.">
 <style>
 @font-face{font-family:Display;src:url(/engine/fonts/display.woff2);font-weight:800}
 :root{color-scheme:light;--ink:#1b1a2e;--paper:#f7efe0;--main:#3f7cf4;--accent:#ffbd2e;--bg:#ef4b35;--fg:#fff}
@@ -60,6 +60,7 @@ nav button{font:800 20px/1 Display,sans-serif;min-height:58px;padding:0 28px;bor
 #next{background:var(--ink);color:#fff}#next:hover{background:#2f2d4d}#back{background:none;color:inherit;border:3px solid currentColor}
 #back[hidden]{display:none}
 aside{justify-self:center;width:min(100%,320px)}
+main:has(.looks) aside{align-self:start;position:sticky;top:28px}
 .phone{position:relative;aspect-ratio:9/16;border-radius:38px;border:9px solid var(--ink);overflow:hidden;background:var(--main);box-shadow:0 14px 0 rgb(27 26 46/.28)}
 .phone>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.phone>video[hidden]{display:none}
 .phone:has(>video:not([hidden])) .title{display:none}
@@ -104,10 +105,20 @@ aside{justify-self:center;width:min(100%,320px)}
 {
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HOUSE = { main: '#3f7cf4', accent: '#ffbd2e' };
-const a = { topic: '', style: 'auto', media: [], length: 30, voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, music: 'on', platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
+const a = { topic: '', style: 'auto', media: [], length: 30, language: 'en', voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, music: 'on', platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
 const token = new URLSearchParams(location.search).get('k'); // set when the plugin opened this page
-const VOICES = { af_heart: ['Heart', 'Woman, American'], am_michael: ['Michael', 'Man, American'], bf_emma: ['Emma', 'Woman, British'], bm_george: ['George', 'Man, British'] };
-const LOOKS = { atlas: ['Map', 'Places, politics, history, trade'], dossier: ['Case file', 'True stories, people, mysteries, money'], cut: ['Paper', 'Body, mind, nature, daily life'], blueprint: ['Blueprint', 'Machines, tech, space, buildings'] };
+const LANGS = { en: ['English', 'Voice and captions in English'], hi: ['हिन्दी', 'Hindi voice and captions'], bn: ['বাংলা', 'Bengali voice and captions'] };
+const VOICES = {
+  af_heart: ['Heart', 'Woman, American, warm'], af_bella: ['Bella', 'Woman, American, lively'], af_sarah: ['Sarah', 'Woman, American, clear'], af_nicole: ['Nicole', 'Woman, American, whisper'],
+  am_michael: ['Michael', 'Man, American, calm'], am_fenrir: ['Fenrir', 'Man, American, strong'], am_puck: ['Puck', 'Man, American, upbeat'], am_onyx: ['Onyx', 'Man, American, deep'],
+  bf_emma: ['Emma', 'Woman, British'], bf_isabella: ['Isabella', 'Woman, British'], bm_george: ['George', 'Man, British'], bm_fable: ['Fable', 'Man, British'],
+  hf_alpha: ['Alpha', 'Woman, Hindi'], hf_beta: ['Beta', 'Woman, Hindi'], hm_omega: ['Omega', 'Man, Hindi'], hm_psi: ['Psi', 'Man, Hindi'],
+  bn_15: ['Mitali', 'Woman, Bengali'], bn_12: ['Rumi', 'Woman, Bengali'], bn_0: ['Arif', 'Man, Bengali'], bn_9: ['Sajal', 'Man, Bengali'],
+};
+const langOf = (v) => v.startsWith('bn_') ? 'bn' : v[0] === 'h' ? 'hi' : 'en', voicesIn = (l) => Object.keys(VOICES).filter((v) => langOf(v) === l);
+const fitVoice = () => { if (!LANGS[a.language]) a.language = 'en'; if (!VOICES[a.voice] || langOf(a.voice) !== a.language) a.voice = voicesIn(a.language)[0]; };
+const LOOKS = { atlas: ['Map', 'Places, politics, history, trade'], dossier: ['Case file', 'True stories, people, mysteries, money'], cut: ['Paper', 'Body, mind, nature, daily life'], blueprint: ['Blueprint', 'Machines, tech, space, buildings'],
+  chalk: ['Chalkboard', 'Lessons, maths, study tips, how-to'], neon: ['Neon', 'AI, apps, gaming, the future'], comic: ['Comic', 'Sport, myths, funny stories'], retro: ['Retro poster', 'Food, music, films, culture'] };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const APPS = { youtube: 'YouTube Shorts', instagram: 'Instagram Reels', tiktok: 'TikTok' };
 const IDEAS = ['Why airplane windows are round', 'How UPI sends money in seconds', 'Why we get goosebumps'];
@@ -129,8 +140,10 @@ const steps = [
     say: () => a.media.length ? a.media.map((m) => m.name + (m.note ? ` (${m.note})` : '')).join(', ') : 'None' },
   { id: 'length', name: 'Length', bg: '#ffbd2e', fg: '#1b1a2e', h: 'How long should it be?', help: 'Shorter videos are easier to watch to the end.',
     html: () => opts('length', [[15, '15 seconds', 'One quick fact'], [30, '30 seconds', 'Best for most topics'], [45, '45 seconds', 'A few steps'], [60, '60 seconds', 'A full story']]), say: () => `${a.length} seconds` },
+  { id: 'language', name: 'Language', bg: '#1f6f78', fg: '#fff', h: 'Which language?', help: 'The voice, the captions and the words in the pictures all use it. You can type your topic in any language.',
+    html: () => opts('language', Object.entries(LANGS).map(([v, [n, d]]) => [v, n, d])), say: () => LANGS[a.language][0] },
   { id: 'voice', name: 'Voice', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: 'Tap Listen to hear each voice.',
-    html: () => opts('voice', Object.entries(VOICES).map(([v, [n, d]]) => [v, n, d, `<br><button type="button" class="hear" data-hear="${v}" aria-label="Listen to ${n}">Listen</button>`])), say: () => VOICES[a.voice].join(', ') },
+    html: () => opts('voice', voicesIn(a.language).map((v) => [v, ...VOICES[v]]).map(([v, n, d]) => [v, n, d, `<br><button type="button" class="hear" data-hear="${v}" aria-label="Listen to ${n}">Listen</button>`])), say: () => VOICES[a.voice].join(', ') },
   { id: 'mark', name: 'Logo', bg: '#a9dcc3', fg: '#1b1a2e', h: 'Add your logo or name?', help: 'It stays in a top corner for the whole video.',
     html: () => opts('mark', [['none', 'No thanks'], ['text', 'My name', 'Or your @handle'], ['logo', 'My logo', 'PNG or JPG']])
       + (a.mark === 'text' ? `<label class="f" for="text">Name or handle</label><input type="text" id="text" data-k="text" maxlength="30" placeholder="@yourname" value="${esc(a.text)}">` : '')
@@ -174,7 +187,7 @@ function show(focus = true) {
   if (focus) ($('#q > input[type=text],#q textarea') ?? $('#q h1')).focus({ preventScroll: true });
 }
 const go = (n) => { i = n; seen = Math.max(seen, n); show(); scrollTo(0, 0); };
-const answers = () => ({ topic: a.topic.trim(), style: a.style, media: a.media.map(({ file, note }) => ({ file, note: note.trim() })), length: Number(a.length), voice: a.voice,
+const answers = () => ({ topic: a.topic.trim(), style: a.style, media: a.media.map(({ file, note }) => ({ file, note: note.trim() })), length: Number(a.length), language: a.language, voice: a.voice,
   watermark: a.mark === 'none' ? null : a.mark === 'text' ? { text: a.text.trim(), corner: a.corner } : { image: a.logoName, corner: a.corner },
   colors: a.palette === 'brand' ? { main: a.main, accent: a.accent } : null, music: a.music === 'on', platforms: a.platforms, notes: a.notes.trim() });
 
@@ -228,6 +241,7 @@ $('#form').addEventListener('change', (e) => {
     const r = new FileReader(); r.onload = () => { a.logo = r.result; a.logoName = f.name; show(false); }; r.readAsDataURL(f);
   } else if (t.name) {
     if (t.type === 'checkbox') a[t.name] = Object.keys(APPS).filter((p) => $(`#platforms-${p}`).checked); else a[t.name] = t.value;
+    if (t.name === 'language') fitVoice();
     if (['mark', 'palette'].includes(t.name)) { show(false); $(`#${t.name}-${t.value}`).focus(); } else preview();
   }
 });
@@ -238,7 +252,7 @@ hot?.snapshot(() => ({ a: { ...a, media: [] }, i, seen }));
 const start = async (d) => {
   if (d?.a) { Object.assign(a, d.a); i = d.i; seen = d.seen; }
   else if (token) try { Object.assign(a, await (await fetch('/api/last', { headers: { 'x-key': token } })).json()); } catch {}
-  show();
+  fitVoice(); show();
 };
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }

@@ -1,0 +1,11 @@
+{
+  "title": "Pythagoras in one picture",
+  "style": "chalk",
+  "language": "en",
+  "voice": "bf_isabella",
+  "beats": [
+    { "id": "one", "say": "Two small squares fill" },
+    { "id": "two", "say": "exactly one big square." }
+  ],
+  "music": true
+}

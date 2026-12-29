@@ -10,7 +10,7 @@ Pick one way to use it: **Claude Code in a terminal** or **VS Code**. Both use t
 | Node.js 20 or newer | [nodejs.org](https://nodejs.org), the LTS version | Free |
 | Chrome or Edge | Windows already has Edge | Free |
 | A computer | Windows 10 (1809) or newer, macOS 13 or newer, or Linux, with 4 GB of memory or more | |
-| Internet and disk space | About 1 GB free. The first video downloads about 200 MB of voice files | Free |
+| Internet and disk space | About 1 GB free. The first video downloads about 200 MB of voice files, and the first Bengali video about 77 MB more | Free |
 
 You do not need an API key, a voice service or a video editor. FFmpeg is installed for you.
 

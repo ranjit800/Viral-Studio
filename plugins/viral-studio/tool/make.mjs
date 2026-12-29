@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { buildTimeline, mix, wav, modelsIn, when } from './lib/audio.mjs';
 import { openPages, render, master, shot, cover, ffmpegPath, clipFrames } from './lib/render.mjs';
 import { checkPost, postText, subtitles } from './lib/post.mjs';
+import { voiceOf } from './lib/voices.mjs';
 
 // Show a short message instead of a wall of library code.
 for (const e of ['uncaughtException', 'unhandledRejection']) process.prependListener(e, (x) => { console.error('Failed:', String(x?.message ?? x).slice(0, 600), x?.cause?.message ?? ''); process.exit(1); });
@@ -26,7 +27,7 @@ const mark = video.watermark;
 if (mark && !mark.text === !mark.image) throw new Error('watermark needs either "text" or "image"');
 if (mark?.image) await fs.access(path.join(dir, mark.image)).catch(() => { throw new Error(`The logo is missing: ${path.join(dir, mark.image)}`); });
 const credits = JSON.parse(await fs.readFile(path.join(dir, 'credits.json'), 'utf8').catch(() => '[]'));
-const details = post && checkPost({ ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits });
+const details = post && checkPost({ ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits, voiceCredit: voiceOf(video).model?.credit });
 await modelsIn(path.join(root, '..', 'models'));
 const bin = await ffmpegPath();
 

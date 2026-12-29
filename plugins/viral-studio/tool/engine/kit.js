@@ -10,7 +10,10 @@ export function setStyle(name = 'cut', colors) {
   if (!STYLES[name]) throw new Error(`There is no style "${name}". Use ${Object.keys(STYLES).join(', ')}.`);
   Object.assign(T, { name }, STYLES[name]); Object.assign(C, STYLES[name].colors, colors);
 }
-export const font = (size, face = T.font) => `800 ${size}px ${face}`;
+export const font = (size, face = T.font) => `800 ${size}px ${face}, Hindi, Bengali, sans-serif`; // Hindi and Bengali letters come from their own fonts
+const letters = new Intl.Segmenter('hi', { granularity: 'grapheme' });
+/** The first part of a text, never cutting a Hindi or Bengali letter in half. q: 0 to 1. */
+export const part = (text, q) => { const a = [...letters.segment(text)]; return a.slice(0, Math.round(a.length * q)).map((x) => x.segment).join(''); };
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, p) => a + (b - a) * p;
@@ -30,18 +33,40 @@ export function bg(c, color) {
     const g = c.createRadialGradient(W / 2, 760, 100, W / 2, 760, 1300); g.addColorStop(0, color ?? '#1a4258'); g.addColorStop(1, T.map.space);
     c.fillStyle = g;
   } else if (T.name === 'dossier') c.fillStyle = color ?? '#b98f5e';
-  else c.fillStyle = color ?? '#0f3b8c';
+  else c.fillStyle = color ?? { chalk: '#20392e', neon: '#0c0718', comic: C.sun, retro: C.paper }[T.name] ?? '#0f3b8c';
   if (T.name === 'cut') c.fillStyle = color;
   c.fillRect(0, 0, W, H);
   if (T.name === 'dossier') { // a cork board, darker at the edges
     c.save(); c.globalAlpha = 0.5; c.fillStyle = c.createPattern(cork(), 'repeat'); c.fillRect(0, 0, W, H); c.restore();
     vignette(c, 'rgb(50 25 5 / .5)');
   }
+  if (T.name === 'chalk') { // wiped chalk
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#fff'; const r = rng(23);
+    for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, l = 200 + r() * 400; c.globalAlpha = 0.012 + r() * 0.02; c.lineWidth = 60 + r() * 120; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 90 + r() * 60, x + l, y + r() * 80); c.stroke(); }
+    c.restore(); vignette(c, 'rgb(4 14 9 / .6)');
+  }
+  if (T.name === 'neon') { // coloured light from two sides, and a faint grid
+    for (const [x, y, k] of [[60, 420, C.plum], [1040, 1050, C.sky]]) { const g = c.createRadialGradient(x, y, 0, x, y, 900); g.addColorStop(0, k); g.addColorStop(1, 'transparent'); c.save(); c.globalAlpha = 0.2; c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); }
+    c.save(); c.globalAlpha = 0.1; c.fillStyle = C.sky; for (let y = 30; y < H; y += 60) for (let x = 30; x < W; x += 60) c.fillRect(x - 2, y - 2, 4, 4); c.restore();
+  }
+  if (T.name === 'comic') { // printed dots, larger towards the bottom
+    c.save(); c.globalAlpha = 0.13; c.fillStyle = C.ink; c.beginPath(); for (let j = 0, y = 0; y < H + 40; y += 32, j++) for (let x = (j % 2) * 18; x < W + 20; x += 36) { const q = 2 + (y / H) * 13; c.moveTo(x + q, y); c.arc(x, y, q, 0, 7); } c.fill(); c.restore();
+  }
+  if (T.name === 'retro') { c.save(); c.globalAlpha = 0.13; rays(c, W / 2, 760, 14, C.sun); c.restore(); vignette(c, 'rgb(90 40 10 / .28)'); }
   if (T.name === 'blueprint') {
     c.save(); c.strokeStyle = '#fff';
     for (const [step, a, w] of [[45, 0.07, 2], [225, 0.16, 3]]) { c.globalAlpha = a; c.lineWidth = w; c.beginPath(); for (let x = 0; x <= W; x += step) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 0; y <= H; y += step) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke(); }
     c.restore(); vignette(c, 'rgb(3 14 46 / .55)');
   }
+}
+/** Sun rays from one point, turning with `turn`. */
+export function rays(c, x, y, n = 14, color = C.sun, turn = 0) { c.save(); c.translate(x, y); c.rotate(turn); c.fillStyle = color; c.beginPath(); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = a + Math.PI / n; c.moveTo(0, 0); c.lineTo(Math.cos(a) * 2200, Math.sin(a) * 2200); c.lineTo(Math.cos(b) * 2200, Math.sin(b) * 2200); } c.fill(); c.restore(); }
+/** Draws fn with a glow around it. Made for neon. */
+export function glow(c, color, fn, blur = 34) { c.save(); c.shadowColor = color; c.shadowBlur = blur; c.strokeStyle = c.fillStyle = color; fn(); c.shadowBlur = blur / 3; fn(); c.restore(); }
+/** Spiky comic burst with a word in it. show: 0 to 1. */
+export function burst(c, text, x, y, r, show = 1, { color = C.tomato, on = C.paper, rot = -0.1 } = {}) {
+  if (show <= 0) return;
+  at(c, x, y, show, rot, () => { const star = (k) => { c.beginPath(); for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, q = r * k * (i % 2 ? 0.74 : 1 + 0.12 * Math.sin(i * 2.3)); c.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q); } c.closePath(); }; c.lineJoin = 'round'; star(1); c.fillStyle = color; c.fill(); c.strokeStyle = C.ink; c.lineWidth = 14; c.stroke(); let s = r * 0.8; do c.font = font((s -= 3)); while (c.measureText(text).width > r * 1.6 && s > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = s * 0.2; c.strokeText(text, 0, s * 0.05); c.fillStyle = on; c.fillText(text, 0, s * 0.05); });
 }
 export function vignette(c, color = 'rgb(0 0 0 / .45)') {
   const g = c.createRadialGradient(W / 2, 800, 500, W / 2, 860, 1250); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, color);
@@ -75,15 +100,19 @@ export function curve(c, x0, x1, f, { color, width = 26, dash = null, alpha = 1 
 export function tag(c, text, x, y, { size = 76, color, on, rot, show = 1 } = {}) {
   if (show <= 0) return;
   if (T.upper) text = text.toUpperCase();
-  const flat = T.name === 'atlas' || T.name === 'blueprint';
+  const flat = T.name === 'atlas' || T.name === 'blueprint' || T.name === 'chalk';
   at(c, x, y, flat ? 1 : show, rot ?? (flat ? 0 : -0.03), () => {
     c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'middle';
     const tw = c.measureText(text).width, w = tw + size * 0.8, h = size * 1.45;
     if (T.name === 'cut') { box(c, 0, 0, w, h, size * 0.3, on ?? C.paper); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.05); return; }
     if (T.name === 'dossier') { shadow(c, 14, 6); box(c, 0, 0, w, h, 3, on ?? C.paper); noShadow(c); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.1); return; }
-    // atlas and blueprint: the label opens from its left edge
+    if (T.name === 'neon') { const k = on ?? color ?? C.sky; box(c, 0, 0, w, h, h / 2, on ?? 'rgb(12 7 24 / .85)'); glow(c, k, () => { c.lineWidth = 6; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.stroke(); }); c.fillStyle = on ? color ?? C.ink : C.paper; c.fillText(text, 0, size * 0.04); return; }
+    if (T.name === 'comic') { box(c, 12, 14, w, h, 10, C.ink); box(c, 0, 0, w, h, 10, on ?? C.paper); c.strokeStyle = C.ink; c.lineWidth = 9; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 10); c.stroke(); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.05); return; }
+    if (T.name === 'retro') { box(c, 0, 0, w, h, h / 2, on ?? C.ink); c.strokeStyle = color ?? C.paper; c.lineWidth = 4; c.beginPath(); c.roundRect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18, h / 2); c.stroke(); c.fillStyle = color ?? C.paper; c.fillText(text, 0, size * 0.05); return; }
+    // atlas, blueprint and chalk: the label opens from its left edge
     c.beginPath(); c.rect(-w / 2 - 20, -h, (w + 40) * clamp(show), h * 2); c.clip();
     if (T.name === 'atlas') { box(c, 0, 0, w, h, 4, on ?? C.ink); box(c, -w / 2 + size * 0.07, 0, size * 0.14, h, 0, on ? C.ink : C.sun); c.fillStyle = color ?? C.paper; c.fillText(text, size * 0.07, size * 0.04); }
+    else if (T.name === 'chalk') { if (on) box(c, 0, 0, w, h, 14, on); c.fillStyle = c.strokeStyle = color ?? C.paper; c.lineCap = 'round'; c.lineWidth = 6; if (!on) { c.beginPath(); c.moveTo(-w / 2 + 8, h * 0.42); c.quadraticCurveTo(0, h * 0.5, w / 2 - 8, h * 0.4); c.stroke(); } c.fillText(text, 0, 0); }
     else { box(c, 0, 0, w, h, 0, on ?? '#0b2f73'); c.strokeStyle = color ?? C.paper; c.lineWidth = 5; c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = color ?? C.paper; c.fillText(text, 0, 0); }
   });
 }
@@ -174,7 +203,7 @@ export async function clip(url) {
 export function backdrop(c, img, p, { from = { zoom: 1.05 }, to = { zoom: 1.2 }, dark = 0.55 } = {}) {
   const z = lerp(from.zoom ?? 1.1, to.zoom ?? 1.1, p), k = Math.max(W / img.width, H / img.height) * z, w = img.width * k, h = img.height * k;
   const x = lerp(from.x ?? 0, to.x ?? 0, p), y = lerp(from.y ?? 0, to.y ?? 0, p);
-  c.save(); if (T.name === 'dossier') c.filter = 'saturate(.7) contrast(1.05) sepia(.15)'; if (T.name === 'blueprint') c.filter = 'grayscale(1)';
+  c.save(); if (T.name === 'dossier') c.filter = 'saturate(.7) contrast(1.05) sepia(.15)'; const tone = { blueprint: 'grayscale(1)', chalk: 'grayscale(1) contrast(1.1) brightness(.85)', neon: 'saturate(1.35) contrast(1.1) brightness(.8)', comic: 'saturate(1.5) contrast(1.25)', retro: 'sepia(.45) saturate(1.1)' }[T.name]; if (tone) c.filter = tone;
   c.drawImage(img, W / 2 - w / 2 - (x * (w - W)) / 2, H / 2 - h / 2 - (y * (h - H)) / 2, w, h); c.restore();
   if (T.name === 'blueprint') { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#4f86e8'; c.fillRect(0, 0, W, H); c.restore(); }
   const g = c.createLinearGradient(0, 0, 0, H); for (const [s, a] of [[0, 0.5], [0.2, 0.05], [0.5, 0.05], [0.78, 1], [1, 1.2]]) g.addColorStop(s, `rgb(5 10 18 / ${Math.min(1, a * dark)})`);
@@ -188,20 +217,23 @@ export function photo(c, img, x, y, w, h, r = 40, rot = 0) {
 /** A picture shown the way the style does it: paper card, wide print, taped photo or blue print. show: 0 to 1. natural keeps its true colours, for a product or a logo. */
 export function picture(c, img, x, y, w, h, { show = 1, rot, label, zoom = 1, natural = false } = {}) {
   if (show <= 0) return;
-  const s = T.name, turn = rot ?? { cut: -0.02, atlas: 0, dossier: -0.035, blueprint: 0 }[s], pad = { cut: 22, atlas: 10, dossier: 26, blueprint: 0 }[s], foot = label ? 84 : pad;
+  const s = T.name, turn = rot ?? { cut: -0.02, atlas: 0, dossier: -0.035, blueprint: 0, chalk: -0.01, neon: 0, comic: -0.025, retro: 0 }[s], pad = { cut: 22, atlas: 10, dossier: 26, blueprint: 0, chalk: 12, neon: 0, comic: 10, retro: 24 }[s], foot = label ? 84 : pad;
   c.save(); c.globalAlpha *= s === 'dossier' || s === 'cut' ? clamp(show * 3) : clamp(show);
   const p = s === 'dossier' ? 1.25 - 0.25 * show : s === 'cut' ? show : 0.94 + 0.06 * show;
   at(c, x, y, p, turn * show, () => {
-    if (pad) { shadow(c, 40, 18); box(c, 0, (foot - pad) / 2, w + pad * 2, h + pad + foot, s === 'cut' ? 46 : 3, C.paper); noShadow(c); }
+    if (s === 'comic') box(c, 16, 18 + (foot - pad) / 2, w + pad * 2 + 16, h + pad + foot + 16, 6, C.ink), box(c, 0, (foot - pad) / 2, w + pad * 2 + 16, h + pad + foot + 16, 6, C.ink);
+    if (pad) { shadow(c, s === 'comic' ? 0 : 40, s === 'comic' ? 0 : 18); box(c, 0, (foot - pad) / 2, w + pad * 2, h + pad + foot, s === 'cut' ? 46 : 3, C.paper); noShadow(c); }
     c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, s === 'cut' ? 30 : 0); c.clip();
     const k = Math.max(w / img.width, h / img.height) * zoom;
     if (s === 'blueprint' && !natural) c.filter = 'grayscale(1) contrast(1.2)';
     if (s === 'dossier' && !natural) c.filter = 'saturate(.75) contrast(1.05)';
+    if (!natural && { neon: 1, comic: 1, retro: 1 }[s]) c.filter = { neon: 'saturate(1.3) contrast(1.1)', comic: 'saturate(1.5) contrast(1.25)', retro: 'sepia(.4) saturate(1.1)' }[s];
     c.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); c.filter = 'none';
     if (s === 'blueprint' && !natural) { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#6fa8ff'; c.fillRect(-w / 2, -h / 2, w, h); }
     c.restore();
     if (s === 'blueprint') { c.strokeStyle = C.paper; c.lineWidth = 6; c.strokeRect(-w / 2, -h / 2, w, h); }
-    if (label) { let z = 48; do c.font = font(z--); while (c.measureText(label).width > w && z > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = s === 'blueprint' ? C.paper : C.ink; c.fillText(label, 0, h / 2 + 46); }
+    if (s === 'neon') glow(c, C.sky, () => { c.lineWidth = 7; c.strokeRect(-w / 2, -h / 2, w, h); });
+    if (label) { let z = 48; do c.font = font(z--); while (c.measureText(label).width > w && z > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = s === 'blueprint' || s === 'neon' ? C.paper : C.ink; c.fillText(label, 0, h / 2 + 46); }
     if (s === 'dossier') tape(c, 0, -h / 2 - pad, 210, 0.05);
   });
   c.restore();
@@ -237,8 +269,7 @@ export function sheet(c, x, y, w, h, { rot = 0, show = 1, color = C.paper, lines
 /** Text that types itself. y is the first line. */
 export function typed(c, text, x, y, show, { size = 58, color = C.ink, align = 'left', lead = 1.35, face } = {}) {
   c.font = font(size, face); c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color;
-  let n = Math.round(text.length * clamp(show));
-  text.split('\n').forEach((l, i) => { if (n > 0) c.fillText(l.slice(0, n), x, y + i * size * lead); n -= l.length + 1; });
+  part(text, clamp(show)).split('\n').forEach((l, i) => c.fillText(l, x, y + i * size * lead));
 }
 /** Hand-drawn ring around something. */
 export function ring(c, x, y, rx, ry, show, { color = C.tomato, width = 13 } = {}) {
@@ -280,7 +311,7 @@ export function sketch(c, lines, x, y, size, { show = 1, color = C.paper, width 
 export function callout(c, x0, y0, x1, y1, text, show, { size = 50, color = C.paper } = {}) {
   if (show <= 0) return; const p = clamp(show * 1.6), q = clamp(show * 2.2 - 1), dir = Math.sign(x1 - x0) || 1;
   c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = 5; disc(c, x0, y0, 12 * p, color); c.beginPath(); c.moveTo(x0, y0); c.lineTo(lerp(x0, x1, p), lerp(y0, y1, p)); if (p === 1) c.lineTo(x1 + dir * 50, y1); c.stroke();
-  c.font = font(size); c.textBaseline = 'bottom'; c.textAlign = dir > 0 ? 'left' : 'right'; c.fillText(text.slice(0, Math.round(text.length * q)), x1, y1 - 10); c.restore();
+  c.font = font(size); c.textBaseline = 'bottom'; c.textAlign = dir > 0 ? 'left' : 'right'; c.fillText(part(text, q), x1, y1 - 10); c.restore();
 }
 /** Counts up to a number while it appears. */
 export const count = (to, show, digits = 0) => (to * clamp(show)).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });

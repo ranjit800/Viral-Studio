@@ -99,7 +99,7 @@ export function map(c, view, { paint = {}, dim = 0 } = {}) {
     k.fillStyle = M.space; k.fillRect(0, 0, W, H);
     if (r < 1150) { // the globe's edge is in the picture: give it air and depth
       const g = k.createRadialGradient(CX, CY, r * 0.97, CX, CY, r * 1.22); g.addColorStop(0, M.ocean); g.addColorStop(1, 'rgb(0 0 0 / 0)');
-      k.globalAlpha = T.name === 'cut' ? 0 : 0.55; k.fillStyle = g; k.beginPath(); k.arc(CX, CY, r * 1.22, 0, 7); k.fill(); k.globalAlpha = 1;
+      k.globalAlpha = T.flat ? 0 : 0.55; k.fillStyle = g; k.beginPath(); k.arc(CX, CY, r * 1.22, 0, 7); k.fill(); k.globalAlpha = 1;
     }
     const sea = k.createRadialGradient(CX - r * 0.3, CY - r * 0.35, 0, CX, CY, Math.min(r, 1500)); sea.addColorStop(0, M.ocean); sea.addColorStop(1, M.deep);
     k.fillStyle = sea; k.beginPath(); k.arc(CX, CY, r, 0, 7); k.fill();
@@ -110,8 +110,8 @@ export function map(c, view, { paint = {}, dim = 0 } = {}) {
     if (M.relief) { k.globalAlpha = M.relief * clamp(1.25 - r / 14000, 0.3, 1); shade(k, to, r); k.globalAlpha = 1; }
     k.restore();
     draw(lakes); k.fillStyle = M.deep; k.globalAlpha = 0.85; k.fill(); k.globalAlpha = 1;
-    k.strokeStyle = M.line; k.lineJoin = 'round'; k.lineWidth = T.name === 'cut' ? 5 : 3; k.globalAlpha = T.name === 'cut' ? 0.9 : 0.75; draw(borders); k.stroke(); k.globalAlpha = 1;
-    if (T.name === 'dossier' || T.name === 'blueprint') { k.lineWidth = 3; draw(land); k.stroke(); }
+    k.strokeStyle = M.line; k.lineJoin = 'round'; k.lineWidth = T.flat ? 5 : 3; k.globalAlpha = T.flat ? 0.9 : 0.75; draw(borders); k.stroke(); k.globalAlpha = 1;
+    if (T.lines) { k.lineWidth = 3; draw(land); k.stroke(); }
   }
   c.drawImage(kept, 0, 0);
   if (dim) { c.fillStyle = M.space; c.globalAlpha = dim; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
@@ -127,11 +127,11 @@ export function map(c, view, { paint = {}, dim = 0 } = {}) {
     c.beginPath(); path(f); c.lineJoin = 'round';
     if (T.name !== 'blueprint') shadow(c, 30, 12, 'rgb(0 0 0 / .5)');
     // Keep the mountains visible under the colour.
-    c.fillStyle = color; c.globalAlpha = T.name === 'cut' ? 1 : 0.86; c.fill(); noShadow(c); c.globalAlpha = 1;
+    c.fillStyle = color; c.globalAlpha = T.flat ? 1 : 0.86; c.fill(); noShadow(c); c.globalAlpha = 1;
     c.lineWidth = T.name === 'atlas' ? 7 : 6; c.strokeStyle = T.name === 'dossier' ? C.ink : C.paper; c.stroke();
     c.restore();
   }
-  if (T.name !== 'cut') { const g = c.createLinearGradient(0, 0, 0, H); for (const [s, a] of [[0, 0.45], [0.16, 0], [0.6, 0], [0.8, 0.5], [1, 0.75]]) g.addColorStop(s, `rgb(${T.name === 'dossier' ? '70 45 15' : '3 12 22'} / ${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  if (!T.flat) { const g = c.createLinearGradient(0, 0, 0, H); for (const [s, a] of [[0, 0.45], [0.16, 0], [0.6, 0], [0.8, 0.5], [1, 0.75]]) g.addColorStop(s, `rgb(${T.name === 'dossier' ? '70 45 15' : '3 12 22'} / ${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   return (x) => { const p = where(x), s = proj(p) ?? [CX, CY]; return [s[0], s[1], geoDistance(p, to) < Math.PI / 2]; };
 }
 

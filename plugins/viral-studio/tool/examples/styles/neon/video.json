@@ -1,0 +1,11 @@
+{
+  "title": "How AI picks a word",
+  "style": "neon",
+  "language": "en",
+  "voice": "am_fenrir",
+  "beats": [
+    { "id": "one", "say": "Every word lights up" },
+    { "id": "two", "say": "one path through the net." }
+  ],
+  "music": true
+}

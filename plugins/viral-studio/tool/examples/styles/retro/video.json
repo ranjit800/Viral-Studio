@@ -1,0 +1,11 @@
+{
+  "title": "Why chai smells so good",
+  "style": "retro",
+  "language": "en",
+  "voice": "af_bella",
+  "beats": [
+    { "id": "one", "say": "Hot milk carries the spice" },
+    { "id": "two", "say": "straight to your nose." }
+  ],
+  "music": true
+}

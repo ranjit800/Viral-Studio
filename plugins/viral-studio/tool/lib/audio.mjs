@@ -2,27 +2,29 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { voiceOf } from './voices.mjs';
+import { hindi, bengali, wordWeights, spread } from './indic.mjs';
 
 export const RATE = 24000;
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
-let tts;
+let tts, models;
 
 /** Keeps the downloaded voice outside node_modules, so a reinstall doesn't fetch it again. */
-export async function modelsIn(dir) { const lib = await import('@huggingface/transformers'); (lib.env ?? lib.default.env).cacheDir = dir; }
+export async function modelsIn(dir) { models = dir; const lib = await import('@huggingface/transformers'); (lib.env ?? lib.default.env).cacheDir = dir; }
 
-async function speak(text, { voice, speed }, cacheDir) {
+async function speak(text, { voice, speed, info }, cacheDir) {
   const key = crypto.createHash('sha1').update(JSON.stringify([MODEL, text, voice, speed])).digest('hex').slice(0, 16);
   const file = path.join(cacheDir, `${key}.f32`);
   try {
     const b = await fs.readFile(file);
     return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   } catch {}
-  if (!tts) {
+  if (info.engine === 'kokoro' && !tts) {
     console.log('  loading the voice (the first run downloads about 200 MB)');
     const { KokoroTTS } = await import('kokoro-js');
     tts = await KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', device: 'cpu' });
   }
-  const out = trim((await tts.generate(text, { voice, speed })).audio);
+  const out = trim(info.language === 'bn' ? await bengali(text, { ...info, speed }, models, RATE) : info.language === 'hi' ? await hindi(tts, text, { voice, speed }) : (await tts.generate(text, { voice, speed })).audio);
   await fs.mkdir(cacheDir, { recursive: true });
   await fs.writeFile(file, Buffer.from(out.buffer, out.byteOffset, out.byteLength));
   return out;
@@ -59,7 +61,7 @@ async function listen(clip, words, cacheDir) {
   return starts;
 }
 
-const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
 function trim(a) {
   const quiet = 0.008, pad = RATE * 0.03;
@@ -69,13 +71,13 @@ function trim(a) {
   return Float32Array.from(a.subarray(Math.max(0, s - pad), Math.min(a.length, e + pad)));
 }
 
-const sentences = (t) => t.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g).map((x) => x.trim()).filter(Boolean);
+const sentences = (t) => t.match(/[^.!?।॥]+[.!?।॥]+["']?|[^.!?।॥]+$/g).map((x) => x.trim()).filter(Boolean);
 // Spoken length of a word is close to its letter count, plus a pause for punctuation.
-const weight = (w) => Math.max(2, w.replace(/[^\p{L}\p{N}]/gu, '').length) + 1 + (/[,;:]$/.test(w) ? 3 : 0);
+const weight = (w) => Math.max(2, w.replace(/[^\p{L}\p{M}\p{N}]/gu, '').length) + 1 + (/[,;:]$/.test(w) ? 3 : 0);
 
 /** Speaks every beat and returns the timeline and the voice track. draft = estimated timing, no voice. */
 export async function buildTimeline(video, { cacheDir, draft }) {
-  const voice = { voice: video.voice ?? 'af_heart', speed: video.speed ?? 1 };
+  const info = voiceOf(video), voice = { voice: info.id, speed: video.speed ?? 1, info };
   let t = 0.15;
   const beats = [], clips = [];
   for (const b of video.beats) {
@@ -87,7 +89,7 @@ export async function buildTimeline(video, { cacheDir, draft }) {
       if (clip) clips.push({ at: t, clip });
       const total = words.reduce((s, w) => s + weight(w), 0);
       let c = 0;
-      const starts = clip ? await listen(clip, words, cacheDir) : words.map((w) => { const x = c; c += (dur * weight(w)) / total; return x; });
+      const starts = clip ? (info.language === 'en' ? await listen(clip, words, cacheDir) : spread(clip, words, await wordWeights(info.language, words), RATE)) : words.map((w) => { const x = c; c += (dur * weight(w)) / total; return x; });
       words.forEach((w, i) => beat.words.push({ w, start: t + starts[i], end: t + (starts[i + 1] ?? dur), last: i === words.length - 1 }));
       t += dur + 0.16;
     }
@@ -114,7 +116,7 @@ export function when(timeline, ref) {
   if (!beat) throw new Error(`Unknown time "${ref}"`);
   let t = m[2] ? beat.end : beat.start;
   if (m[3]) {
-    const w = beat.words.find((x) => x.w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === m[3].toLowerCase());
+    const w = beat.words.find((x) => plain(x.w) === plain(m[3]));
     if (!w) throw new Error(`"${m[3]}" is not said in "${m[1]}"`);
     t = w.start;
   }

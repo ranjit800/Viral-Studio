@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { checkPost, youtubeDescription } from './lib/post.mjs';
+import { voiceOf } from './lib/voices.mjs';
 import { openInBrowser } from './lib/open.mjs';
 
 const STORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'youtube.json');
@@ -52,7 +53,7 @@ async function upload(name) {
   const i = rest.indexOf('--privacy'), privacyStatus = i < 0 ? 'private' : rest[i + 1];
   if (!['private', 'unlisted', 'public'].includes(privacyStatus)) stop('Privacy must be private, unlisted or public.');
   const saved = JSON.parse(await fs.readFile(STORE, 'utf8').catch(() => stop('YouTube is not connected yet. Run connect first.')));
-  const dir = path.resolve('videos', name), p = checkPost({ ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits: JSON.parse(await fs.readFile(path.join(dir, 'credits.json'), 'utf8').catch(() => '[]')) });
+  const dir = path.resolve('videos', name), p = checkPost({ ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits: JSON.parse(await fs.readFile(path.join(dir, 'credits.json'), 'utf8').catch(() => '[]')), voiceCredit: voiceOf(JSON.parse(await fs.readFile(path.join(dir, 'video.json'), 'utf8'))).model?.credit });
   const file = await fs.readFile(path.join(dir, 'out', `${name}.mp4`));
   const t = await token({ ...saved, grant_type: 'refresh_token' }).catch((e) => stop(e.code === 'invalid_grant' ? 'The YouTube sign-in has expired. Run connect again.' : `Google said: ${e.message}`));
   const start = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {

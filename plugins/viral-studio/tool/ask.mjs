@@ -21,7 +21,7 @@ const json = (f) => fs.readFile(f, 'utf8').then(JSON.parse).catch(() => null);
 /** Last time's choices, in the form the page uses. */
 async function last() {
   const s = await json(settings); if (!s) return {};
-  const o = { voice: s.voice, music: s.music === false ? 'off' : 'on' }, w = s.watermark;
+  const o = { language: s.language ?? 'en', voice: s.voice, music: s.music === false ? 'off' : 'on' }, w = s.watermark;
   if (s.colors) Object.assign(o, { palette: 'brand' }, s.colors);
   if (w?.text) Object.assign(o, { mark: 'text', text: w.text, corner: w.corner });
   if (w?.image) {
@@ -34,7 +34,7 @@ async function last() {
 /** Saves one picture or clip the person added, and returns its path inside videos/. */
 async function keep(req, name) {
   if (!MEDIA.test(name)) throw new Error('Use a JPG, PNG, WebP or GIF picture, or an MP4, MOV or WebM clip.');
-  const ext = path.extname(name).toLowerCase(), stem = path.basename(name, path.extname(name)).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'file';
+  const ext = path.extname(name).toLowerCase(), stem = path.basename(name, path.extname(name)).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'file';
   const file = `${uploads}/${++uploaded}-${stem}${ext}`, to = path.join(videos, file); let n = 0;
   await fs.mkdir(path.dirname(to), { recursive: true });
   const limit = new Transform({ transform(b, _, ok) { (n += b.length) > MAX ? ok(new Error('That file is over 300 MB.')) : ok(null, b); } });
@@ -53,7 +53,7 @@ async function save({ logo, ...x }) {
   }
   const own = await fs.readdir(path.join(videos, uploads)).catch(() => []);
   x.media = (x.media ?? []).map(({ file, note }) => { if (!own.includes(path.basename(file))) throw new Error('One of your files is missing. Add it again.'); return { file: `${uploads}/${path.basename(file)}`, note: String(note ?? '') }; });
-  await fs.writeFile(settings, JSON.stringify({ voice: x.voice, watermark: x.watermark, colors: x.colors, music: x.music }, null, 2));
+  await fs.writeFile(settings, JSON.stringify({ language: x.language, voice: x.voice, watermark: x.watermark, colors: x.colors, music: x.music }, null, 2));
   await fs.writeFile(path.join(videos, 'answers.json'), JSON.stringify(x, null, 2));
   return x;
 }
