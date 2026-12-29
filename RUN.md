@@ -1,0 +1,130 @@
+# How to run Viral Studio
+
+Pick one way to use it: **Claude Code in a terminal** or **VS Code**. Both use the same plugin, so installing it in one also installs it in the other on the same computer.
+
+## 1. What you need
+
+| Need | Details | Cost |
+|---|---|---|
+| A Claude account with Claude Code | Pro, Max, Ultra, Team or Enterprise, or a Claude Console account that pays per use. **The free Claude plan does not include Claude Code.** [See prices](https://claude.com/pricing) | Paid |
+| Node.js 20 or newer | [nodejs.org](https://nodejs.org), the LTS version | Free |
+| Chrome or Edge | Windows already has Edge | Free |
+| A computer | Windows 10 (1809) or newer, macOS 13 or newer, or Linux, with 4 GB of memory or more | |
+| Internet and disk space | About 1 GB free. The first video downloads about 200 MB of voice files | Free |
+
+You do not need an API key, a voice service or a video editor. FFmpeg is installed for you.
+
+Check Node.js in a terminal. It should print `v20` or higher:
+
+```
+node --version
+```
+
+## 2. Get the plugin
+
+**From GitHub:** you only need the repository name, written as `OWNER/REPO`. For a private repository, Git must already be signed in to GitHub on your computer.
+
+**From the zip:** unzip it somewhere you will keep it, such as `C:\Tools\viral-studio`. Use that folder path wherever this guide says `OWNER/REPO`.
+
+## 3A. Run it with Claude Code (terminal)
+
+1. Install Claude Code. In Windows PowerShell:
+
+   ```powershell
+   irm https://claude.ai/install.ps1 | iex
+   ```
+
+   On macOS or Linux:
+
+   ```bash
+   curl -fsSL https://claude.ai/install.sh | bash
+   ```
+
+2. Open a **new** terminal and check it:
+
+   ```
+   claude --version
+   ```
+
+3. Add the plugin:
+
+   ```
+   claude plugin marketplace add OWNER/REPO
+   claude plugin install viral-studio@viral-studio-plugins
+   ```
+
+   With the zip, the first line is `claude plugin marketplace add "C:\Tools\viral-studio"`.
+
+4. Make a folder for your videos and start Claude there:
+
+   ```
+   mkdir my-videos
+   cd my-videos
+   claude
+   ```
+
+   The first time, sign in with your paid Claude account in the browser page that opens.
+
+5. Say:
+
+   ```
+   Create a video using my Viral Studio
+   ```
+
+## 3B. Run it with VS Code
+
+1. Install [VS Code](https://code.visualstudio.com) 1.94 or newer.
+2. Open **Extensions**, search for **Claude Code** by Anthropic, and click **Install**.
+3. Make a folder for your videos and open it with **File > Open Folder**.
+4. Open the Claude panel: press `Ctrl+Shift+P` (`Cmd+Shift+P` on a Mac) and run **Claude Code: Open in New Tab**. Sign in with **Claude.ai subscription**.
+5. Type `/plugins` in the prompt box. On the **Marketplaces** tab, enter `OWNER/REPO` or your folder path.
+6. On the **Plugins** tab, find **Viral Studio**, click **Install**, and choose **Install for you**.
+7. Start a new conversation and say:
+
+   ```
+   Create a video using my Viral Studio
+   ```
+
+## 4. What happens next
+
+1. Claude sets up the tool. The first time takes a few minutes.
+2. The **question screen** opens in your browser. Answer the questions and click **Make my video**. If it doesn't open, use the link Claude shows you.
+3. Go back to the chat. Claude shows you the script. Say yes, or say what to change.
+4. Claude draws the scenes and makes the video.
+5. Your files are in `videos/<name>/out/`: the video, `cover.jpg`, `subtitles.srt` and `post.txt`.
+
+Claude may ask for permission to run commands. That is normal: it needs to run the tool on your computer.
+
+To change a video, say so in the same chat, for example "make the ending shorter". Viral Studio remembers your logo, voice, colours and music for next time.
+
+You can also start it with `/viral-studio:make-video`.
+
+## 5. Post to YouTube (optional)
+
+Say **"Connect my YouTube"** and Claude guides you. You need a free Google Cloud project. Uploads are private unless you ask for something else. For Instagram and TikTok, post from your phone with the cover and the text in `post.txt`.
+
+## 6. If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| `claude` is not recognized | Open a new terminal. If it still fails, run the install command again |
+| `node` is not recognized | Install Node.js, then open a new terminal |
+| Claude doesn't use Viral Studio | Run `claude plugin list` and check that it is enabled, then start a new chat. Or type `/viral-studio:make-video` |
+| The question screen doesn't open | Copy the link from the chat into your browser. It works only on the same computer |
+| "Could not open Chrome or Edge" | Install Chrome or Edge |
+| "FFmpeg was not found" | On Windows run `winget install Gyan.FFmpeg`, then open a new terminal |
+| The voice does not download | Check that your network allows `huggingface.co` |
+| You reached your Claude limit | Wait for it to reset. Your files are saved, so you can continue |
+
+## 7. Update or remove
+
+```
+claude plugin marketplace update viral-studio-plugins
+claude plugin update viral-studio@viral-studio-plugins
+```
+
+```
+claude plugin uninstall viral-studio@viral-studio-plugins
+```
+
+Restart Claude Code after an update. Your videos stay in your own folder either way.

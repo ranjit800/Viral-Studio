@@ -1,0 +1,8 @@
+node_modules/
+videos/
+out/
+.cache/
+models/
+youtube.json
+client_secret*.json
+.DS_Store

@@ -1,0 +1,194 @@
+// Voice, word timing and sound effects. Everything is mono, 24 kHz, Float32.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+export const RATE = 24000;
+const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+let tts;
+
+/** Keeps the downloaded voice outside node_modules, so a reinstall doesn't fetch it again. */
+export async function modelsIn(dir) { const lib = await import('@huggingface/transformers'); (lib.env ?? lib.default.env).cacheDir = dir; }
+
+async function speak(text, { voice, speed }, cacheDir) {
+  const key = crypto.createHash('sha1').update(JSON.stringify([MODEL, text, voice, speed])).digest('hex').slice(0, 16);
+  const file = path.join(cacheDir, `${key}.f32`);
+  try {
+    const b = await fs.readFile(file);
+    return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  } catch {}
+  if (!tts) {
+    console.log('  loading the voice (the first run downloads about 200 MB)');
+    const { KokoroTTS } = await import('kokoro-js');
+    tts = await KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', device: 'cpu' });
+  }
+  const out = trim((await tts.generate(text, { voice, speed })).audio);
+  await fs.mkdir(cacheDir, { recursive: true });
+  await fs.writeFile(file, Buffer.from(out.buffer, out.byteOffset, out.byteLength));
+  return out;
+}
+
+let asr;
+/** Listens to a spoken sentence and returns the second each word starts, so pictures land on the words. */
+async function listen(clip, words, cacheDir) {
+  const key = crypto.createHash('sha1').update(Buffer.from(clip.buffer, clip.byteOffset, clip.byteLength)).update(words.join(' ')).digest('hex').slice(0, 16);
+  const file = path.join(cacheDir, `${key}.words.json`);
+  try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch {}
+  if (!asr) {
+    const lib = await import('@huggingface/transformers');
+    asr = await (lib.pipeline ?? lib.default.pipeline)('automatic-speech-recognition', 'onnx-community/whisper-base.en_timestamped', { dtype: 'q8' });
+  }
+  const a = new Float32Array(Math.floor((clip.length * 2) / 3)); // 24 kHz to 16 kHz
+  for (let i = 0; i < a.length; i++) { const x = i * 1.5, j = Math.floor(x); a[i] = clip[j] + (x - j) * ((clip[j + 1] ?? 0) - clip[j]); }
+  const heard = (await asr(a, { return_timestamps: 'word' })).chunks.map((c) => [plain(c.text), c.timestamp[0]]);
+  // Match in order. Words it misheard are spaced by length between the ones it got.
+  const known = [[0, 0.03]]; let k = 0;
+  words.forEach((w, i) => {
+    const j = heard.findIndex((h, n) => n >= k && n < k + 4 && h[0] === plain(w));
+    if (j < 0) return;
+    k = j + 1;
+    if (i && heard[j][1] > known.at(-1)[1] + 0.04) known.push([i, heard[j][1]]);
+  });
+  known.push([words.length, clip.length / RATE]);
+  const starts = [];
+  for (let n = 0; n < known.length - 1; n++) {
+    const [i0, t0] = known[n], [i1, t1] = known[n + 1], span = words.slice(i0, i1), total = span.reduce((x, w) => x + weight(w), 0);
+    let t = t0; for (const w of span) { starts.push(t); t += ((t1 - t0) * weight(w)) / total; }
+  }
+  await fs.writeFile(file, JSON.stringify(starts));
+  return starts;
+}
+
+const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+function trim(a) {
+  const quiet = 0.008, pad = RATE * 0.03;
+  let s = 0, e = a.length - 1;
+  while (s < e && Math.abs(a[s]) < quiet) s++;
+  while (e > s && Math.abs(a[e]) < quiet) e--;
+  return Float32Array.from(a.subarray(Math.max(0, s - pad), Math.min(a.length, e + pad)));
+}
+
+const sentences = (t) => t.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g).map((x) => x.trim()).filter(Boolean);
+// Spoken length of a word is close to its letter count, plus a pause for punctuation.
+const weight = (w) => Math.max(2, w.replace(/[^\p{L}\p{N}]/gu, '').length) + 1 + (/[,;:]$/.test(w) ? 3 : 0);
+
+/** Speaks every beat and returns the timeline and the voice track. draft = estimated timing, no voice. */
+export async function buildTimeline(video, { cacheDir, draft }) {
+  const voice = { voice: video.voice ?? 'af_heart', speed: video.speed ?? 1 };
+  let t = 0.15;
+  const beats = [], clips = [];
+  for (const b of video.beats) {
+    const beat = { id: b.id, start: beats.length ? t : 0, words: [] };
+    for (const text of sentences(b.say)) {
+      const words = text.split(/\s+/);
+      const clip = draft ? null : await speak(text, voice, cacheDir);
+      const dur = draft ? words.reduce((s, w) => s + weight(w), 0) * 0.062 / voice.speed : clip.length / RATE;
+      if (clip) clips.push({ at: t, clip });
+      const total = words.reduce((s, w) => s + weight(w), 0);
+      let c = 0;
+      const starts = clip ? await listen(clip, words, cacheDir) : words.map((w) => { const x = c; c += (dur * weight(w)) / total; return x; });
+      words.forEach((w, i) => beat.words.push({ w, start: t + starts[i], end: t + (starts[i + 1] ?? dur), last: i === words.length - 1 }));
+      t += dur + 0.16;
+    }
+    t += b.hold ?? 0.12;
+    beat.end = t;
+    beats.push(beat);
+  }
+  t += video.outro ?? 0.6;
+  beats.at(-1).end = t;
+  const track = new Float32Array(Math.ceil(t * RATE));
+  for (const { at, clip } of clips) add(track, clip, at, 1);
+  return { timeline: { duration: t, beats }, track };
+}
+
+function add(track, clip, at, gain) {
+  const o = Math.round(at * RATE);
+  for (let i = 0; i < clip.length && o + i < track.length; i++) if (o + i >= 0) track[o + i] += clip[i] * gain;
+}
+
+/** "hook", "hook.end" or "hook:word" (the moment that word is said), plus an optional offset like "+0.3". */
+export function when(timeline, ref) {
+  const m = /^([\w-]+)(?:(\.end)|:([^+]+?))?(?:([+-][\d.]+))?$/.exec(ref);
+  const beat = m && timeline.beats.find((b) => b.id === m[1]);
+  if (!beat) throw new Error(`Unknown time "${ref}"`);
+  let t = m[2] ? beat.end : beat.start;
+  if (m[3]) {
+    const w = beat.words.find((x) => x.w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === m[3].toLowerCase());
+    if (!w) throw new Error(`"${m[3]}" is not said in "${m[1]}"`);
+    t = w.start;
+  }
+  return t + Number(m[4] ?? 0);
+}
+
+// ---- Sound effects, made from scratch so there is nothing to license ----
+const noise = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 1073741823.5) - 1; })();
+
+const makers = {
+  // Steady engine drone.
+  hum(n) {
+    const a = new Float32Array(n); let lp = 0, lp2 = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      lp += 0.05 * (noise() - lp); lp2 += 0.05 * (lp - lp2);
+      a[i] = 0.35 * Math.sin(6.2832 * 110 * t) + 0.22 * Math.sin(6.2832 * 166 * t + 1) + 0.12 * Math.sin(6.2832 * 221 * t) + 3.2 * lp2;
+      a[i] *= 0.9 + 0.1 * Math.sin(6.2832 * 1.7 * t);
+    }
+    return a;
+  },
+  whoosh(n) {
+    const a = new Float32Array(n); let lp = 0;
+    for (let i = 0; i < n; i++) { const p = i / n, e = Math.sin(Math.PI * p) ** 2; lp += (0.03 + 0.22 * e) * (noise() - lp); a[i] = lp * e; }
+    return a;
+  },
+  pop(n) {
+    const a = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) { const t = i / RATE; ph += (6.2832 * (260 + 420 * Math.exp(-t * 45))) / RATE; a[i] = Math.sin(ph) * Math.exp(-t * 28); }
+    return a;
+  },
+  clap(n) {
+    const a = new Float32Array(n); let hp = 0;
+    for (let i = 0; i < n; i++) { const t = i / RATE, x = noise(); hp += 0.25 * (x - hp); a[i] = (x - hp) * (Math.exp(-t * 55) + 0.5 * Math.exp(-Math.abs(t - 0.012) * 300)); }
+    return a;
+  },
+};
+const LENGTH = { whoosh: 0.45, pop: 0.18, clap: 0.2 };
+
+/** Soft plucked background notes. Quiet, so the voice stays on top. */
+function bed(track, gain, silences) {
+  const chords = [[220, 277.18, 329.63], [174.61, 220, 329.63], [196, 246.94, 293.66], [164.81, 246.94, 293.66]];
+  const step = 0.3;
+  for (let k = 0; k * step < track.length / RATE; k++) {
+    const at = k * step;
+    if (silences.some(([a, b]) => at >= a && at < b)) continue;
+    const c = chords[Math.floor(k / 8) % 4], f = c[[0, 2, 1, 2, 0, 1, 2, 1][k % 8]] * (k % 8 === 4 ? 2 : 1);
+    const n = Math.floor(RATE * 0.7), a = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const t = i / RATE; a[i] = (Math.sin(6.2832 * f * t) + 0.3 * Math.sin(12.566 * f * t)) * Math.exp(-t * 7) * Math.min(1, t * 200); }
+    add(track, a, at, gain);
+  }
+}
+
+export function mix(voice, video, timeline) {
+  const out = Float32Array.from(voice);
+  if (video.music !== false) bed(out, video.musicGain ?? 0.035, (video.quiet ?? []).map(([a, b]) => [when(timeline, a), when(timeline, b)]));
+  timeline.beats.slice(1).forEach((b) => add(out, makers.whoosh(RATE * 0.45), b.start - 0.12, 0.3));
+  for (const s of video.sfx ?? []) {
+    const at = when(timeline, s.at), len = s.until ? when(timeline, s.until) - at : LENGTH[s.type];
+    const a = makers[s.type](Math.floor(len * RATE));
+    if (s.until) {
+      const fi = RATE * (s.fadeIn ?? 0.2), fo = RATE * (s.fadeOut ?? 0.2);
+      for (let i = 0; i < a.length; i++) a[i] *= Math.min(1, i / fi, (a.length - i) / fo);
+    }
+    add(out, a, at, s.gain ?? 0.2);
+  }
+  return out;
+}
+
+export function wav(a) {
+  const b = Buffer.alloc(44 + a.length * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + a.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(a.length * 2, 40);
+  for (let i = 0; i < a.length; i++) b.writeInt16LE(Math.max(-1, Math.min(1, a[i])) * 32767, 44 + i * 2);
+  return b;
+}

@@ -1,0 +1,89 @@
+---
+name: make-video
+description: Viral Studio. Makes a narrated, animated vertical explainer video from a topic, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio" or names Viral Studio, asks for an explainer video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
+---
+
+# Make a video with Viral Studio
+
+Videos live in the person's current folder, under `videos/<name>/`. Use short names with letters, digits and hyphens. Never write inside the plugin's own folder.
+
+## Before the first video in a session
+Run this. It installs once and is quick after that:
+
+`node "${CLAUDE_PLUGIN_ROOT}/tool/setup.mjs" "${CLAUDE_PLUGIN_DATA}"`
+
+It needs Node.js 20 or newer, and Chrome or Edge. The first video also downloads about 200 MB of voice files from huggingface.co. If something is missing, say what to install and stop.
+
+## Ask first, on the question screen
+A new video starts with the question screen, not with questions in the chat. After setup, say one line, such as "I've opened the question screen in your browser", and run this from the person's folder:
+
+`node "${CLAUDE_PLUGIN_DATA}/tool/ask.mjs"`
+
+- It waits for the person, up to 30 minutes, so run it in the background and continue when it finishes. If you can't, run it in the foreground with the longest timeout you have.
+- It prints a link. Give the person that link in case the browser didn't open.
+- It prints `ANSWERS` and the answers, and saves them in `videos/answers.json`. It remembers voice, logo, colours and music for next time.
+- If their message already gives the topic and other choices and they want no questions, skip the screen and use 30 seconds, `af_heart`, no logo, house colours and music for the rest.
+- If they pasted a list of answers from the screen, use that and don't open it again.
+- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: topic; length (15, 30, 45 or 60 seconds); voice; logo or watermark and which top corner; colours; music; where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
+
+Using the answers:
+- `length`, `voice` and `music` go into `video.json` as they are.
+- `watermark` goes in as it is. For an image, copy `videos/assets/logo.*` to the same path inside the video's own folder.
+- `colors` has `main` and `accent`. Set `sky` to `main` and `sun` to `accent`, use `main` as the leading colour of the scenes, and check that text stays readable.
+- `platforms` says which post text to show at the end.
+- `notes` is what the video must include. Treat a claim in it like any other: check it first.
+- If the topic is broad, pick the most surprising angle and say which one when you show the script.
+
+For a change to a finished video, don't open the screen. Ask only what you need to know.
+
+## Steps
+1. **Check the facts** on the web. Keep the sources for anything surprising.
+2. **Write the script** in `videos/<name>/video.json`, with short spoken sentences. Open with the surprise, never a greeting. Prefer "mostly" over a claim that is too strong.
+
+   | Length | Words, about | Beats |
+   |---|---|---|
+   | 15 seconds | 40 | 3 to 4 |
+   | 30 seconds | 85 | 5 to 7 |
+   | 45 seconds | 130 | 7 to 9 |
+   | 60 seconds | 170 | 9 to 12 |
+3. **Show the script and wait for a yes.** Skip this only if they asked you not to stop.
+4. **Draw it** in `videos/<name>/scenes.js`, one function per beat id. Read the finished example first: `${CLAUDE_PLUGIN_ROOT}/tool/examples/noise-cancelling/` (`video.json`, `scenes.js`, `post.json`), and the helpers in `${CLAUDE_PLUGIN_ROOT}/tool/engine/kit.js`. Make new drawings for the new topic; reuse the way of working, not the pictures.
+5. **Look before rendering.** Run with `--stills` and open `out/stills.jpg`. Fix overlaps, cropped shapes and empty scenes. Check that the logo is readable on every background. If the command prints a NOTE about the length, fix the script and tell them what changed.
+6. **Render**, then check frames at the scene changes.
+7. **Write `post.json`**, run with `--post`, and open `out/cover.jpg`. The file needs all three apps, but show them only the ones they picked.
+8. **Give them** the video, the cover and the post text, with the sources. Offer to post it only if they have asked about posting.
+
+Commands, run from the folder that holds `videos/`:
+
+- `node "${CLAUDE_PLUGIN_DATA}/tool/make.mjs" <name> --stills`
+- `node "${CLAUDE_PLUGIN_DATA}/tool/make.mjs" <name>`, which takes a minute or two
+- `node "${CLAUDE_PLUGIN_DATA}/tool/make.mjs" <name> --post`
+
+Results are in `videos/<name>/out/`.
+
+## Script file
+- `beats[].say` is what the voice says. `hold` adds a pause in seconds.
+- `sfx`: `hum`, `whoosh`, `pop` or `clap`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic.
+- `quiet` lists spans without background notes. `"music": false` turns them off.
+- `voice` is a Kokoro voice, such as `af_heart`, `am_michael`, `bf_emma` or `bm_george`. English only.
+
+- `length` is the number of seconds they asked for. The command warns when the video is more than 10% off.
+- `watermark` is `{ "text": "@name", "corner": "right" }` or `{ "image": "assets/logo.png", "corner": "left" }`. `plate: true` puts a logo on a white card, for a logo that is hard to see. `size` scales it, with 1 as normal.
+- `colors` replaces house colours by name: `ink`, `paper`, `tomato`, `sky`, `sun`, `mint`, `plum`. Keep `ink` dark and `paper` light, because captions use them. Example: `{ "sun": "#ff8a00" }`.
+
+## Scenes
+- A scene gets the canvas and `{ t, dur, p, at }`. `at('word')` is the second that word is said. Tie every move to a word.
+- Draw from `t` only, with no randomness and no saved state, because frames are drawn out of order.
+- Import helpers from `/engine/kit.js`. Draw topic-specific shapes in the video's own `scenes.js`.
+- The canvas is 1080 x 1920. Keep the picture between y 230 and 1300. Captions sit at y 1420. App buttons cover everything below 1550.
+- One solid colour per scene, and one meaning per colour through the whole video. Show the idea moving. Tags are one to three words.
+- Pictures go in `videos/<name>/assets/`. Load them from `/video/assets/...` with `image()` in an exported `preload`, and draw them with `photo()`. Use only pictures the person owns or that are free to use.
+
+## Post details
+- `cover`: `at` is the moment to use, written like the times above. `lines` is one to three short lines that raise a question.
+- Titles: three options that say the surprise in under about 60 characters, true to the video.
+- Captions: the hook first, because apps cut off the rest. One clear reason to share or comment.
+- Hashtags: 3 to 5 specific ones for each app. More than 5 is refused.
+- Look up what people search for on this topic now; don't guess at trends.
+- Never promise views, and never write a claim the video doesn't support.
+- Set `realisticSyntheticMedia` to true if the video shows realistic AI-made people, places or events. Set `madeForKids` to true only if the person says the video is for children.

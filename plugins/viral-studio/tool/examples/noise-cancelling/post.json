@@ -1,0 +1,21 @@
+{
+  "cover": { "at": "hook:sound+0.3", "lines": ["MORE SOUND,", "LESS NOISE?"] },
+  "youtube": {
+    "titles": ["Your headphones make silence by playing MORE sound", "How noise-cancelling headphones really work", "Why your headphones can't block voices"],
+    "description": "Noise-cancelling headphones listen to the noise, flip its sound wave upside down and play it back. The two waves mostly cancel out. It works best on steady sounds like a jet engine, and less well on voices and claps.",
+    "hashtags": ["Shorts", "science", "headphones"],
+    "tags": ["noise cancelling headphones", "how noise cancelling works", "active noise cancellation", "sound waves", "science explained"],
+    "categoryId": "27",
+    "madeForKids": false,
+    "realisticSyntheticMedia": false
+  },
+  "instagram": {
+    "caption": "Your headphones fight noise with more sound.\n\nThey hear the noise, flip the wave upside down and play it back, so the two mostly cancel out. That's why a jet engine fades but a voice still gets through.\n\nSend this to someone who never takes theirs off.",
+    "hashtags": ["noisecancelling", "headphones", "sciencefacts", "howitworks"]
+  },
+  "tiktok": {
+    "caption": "Your headphones make silence by playing MORE sound. Here's how noise cancelling works.",
+    "hashtags": ["noisecancelling", "headphones", "learnontiktok", "science"]
+  },
+  "firstComment": "What sound do your headphones never manage to block?"
+}

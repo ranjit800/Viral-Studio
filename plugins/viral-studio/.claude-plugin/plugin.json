@@ -1,0 +1,16 @@
+{
+  "name": "viral-studio",
+  "displayName": "Viral Studio",
+  "version": "1.3.0",
+  "description": "Turns a topic into a narrated, animated vertical video with a cover image, titles, captions and hashtags. Runs on your own computer with free tools, and can upload to YouTube.",
+  "author": {
+    "name": "Debasmit"
+  },
+  "keywords": [
+    "video",
+    "shorts",
+    "reels",
+    "explainer",
+    "animation"
+  ]
+}

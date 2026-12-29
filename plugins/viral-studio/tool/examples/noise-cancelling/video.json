@@ -1,0 +1,24 @@
+{
+  "title": "How noise-cancelling headphones work",
+  "voice": "af_heart",
+  "speed": 0.96,
+  "beats": [
+    { "id": "hook", "say": "Your headphones can hush a jet engine by playing more sound.", "hold": 0.5 },
+    { "id": "air", "say": "Sound is just air being pushed and pulled. Push, pull. Push, pull." },
+    { "id": "mic", "say": "Tiny microphones on each ear cup hear the noise coming." },
+    { "id": "flip", "say": "Then a chip flips that wave upside down. Every push becomes a pull.", "hold": 0.4 },
+    { "id": "cancel", "say": "The speaker plays the flipped copy at the same moment. Push meets pull, and they mostly cancel out.", "hold": 0.7 },
+    { "id": "engine", "say": "It works best on engines, because a steady hum is easy to predict." },
+    { "id": "voice", "say": "A voice or a clap changes too fast, so some of it still gets through.", "hold": 0.4 },
+    { "id": "end", "say": "So that silence you hear? It's really two sounds, cancelling each other out." }
+  ],
+  "sfx": [
+    { "type": "hum", "at": "hook", "until": "hook:playing+0.5", "gain": 0.22, "fadeIn": 0.05, "fadeOut": 0.7 },
+    { "type": "pop", "at": "hook:playing", "gain": 0.35 },
+    { "type": "hum", "at": "mic", "until": "cancel:cancel+0.35", "gain": 0.07, "fadeIn": 0.6, "fadeOut": 0.35 },
+    { "type": "pop", "at": "flip:flips", "gain": 0.3 },
+    { "type": "hum", "at": "engine", "until": "engine.end", "gain": 0.09, "fadeOut": 0.4 },
+    { "type": "clap", "at": "voice:clap", "gain": 0.4 }
+  ],
+  "quiet": [["cancel:cancel", "cancel.end"]]
+}

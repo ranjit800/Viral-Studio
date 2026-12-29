@@ -1,0 +1,46 @@
+// Post details: checks them against each app's limits and writes them out ready to paste.
+const LIMITS = { youtubeTitle: 100, youtubeDescription: 5000, youtubeTags: 500, caption: 2200, hashtags: 5 };
+const tags = (list) => list.map((t) => `#${t.replace(/^#/, '')}`).join(' ');
+
+export const youtubeDescription = (p) => [p.youtube.description, tags(p.youtube.hashtags)].join('\n\n');
+const caption = (x) => [x.caption, tags(x.hashtags)].join('\n\n');
+
+export function checkPost(p) {
+  const bad = [];
+  const need = (ok, msg) => ok || bad.push(msg);
+  need(p.cover?.at && p.cover?.lines?.length >= 1 && p.cover.lines.length <= 3, 'cover needs "at" and 1 to 3 "lines"');
+  for (const k of ['youtube', 'instagram', 'tiktok']) {
+    if (!p[k]) { bad.push(`"${k}" is missing`); continue; }
+    const h = p[k].hashtags ?? [];
+    need(h.length >= 1 && h.length <= LIMITS.hashtags, `${k}: use 1 to ${LIMITS.hashtags} hashtags`);
+    need(h.every((t) => /^#?[\p{L}\p{N}_]+$/u.test(t)), `${k}: hashtags can't have spaces or symbols`);
+  }
+  if (!bad.length) {
+    const y = p.youtube;
+    need(y.titles?.length, 'youtube: at least one title');
+    y.titles?.forEach((t) => need(t.length <= LIMITS.youtubeTitle && !/[<>]/.test(t), `youtube title is over ${LIMITS.youtubeTitle} characters or has < or >: ${t}`));
+    need(Buffer.byteLength(youtubeDescription(p)) <= LIMITS.youtubeDescription && !/[<>]/.test(y.description), 'youtube: description is too long or has < or >');
+    need((y.tags ?? []).reduce((n, t) => n + t.length + (/\s/.test(t) ? 3 : 1), 0) <= LIMITS.youtubeTags, 'youtube: tags are too long');
+    for (const k of ['instagram', 'tiktok']) need(p[k].caption && caption(p[k]).length <= LIMITS.caption, `${k}: caption is missing or over ${LIMITS.caption} characters`);
+  }
+  if (bad.length) throw new Error(`post.json needs fixing:\n- ${bad.join('\n- ')}`);
+  return p;
+}
+
+export function postText(p) {
+  const y = p.youtube, part = (t, body) => `===== ${t} =====\n\n${body}\n`;
+  return [
+    part('YOUTUBE SHORTS', `Title:\n${y.titles[0]}\n\nOther titles to try:\n${y.titles.slice(1).map((t) => `- ${t}`).join('\n') || '-'}\n\nDescription:\n${youtubeDescription(p)}\n\nTags:\n${(y.tags ?? []).join(', ')}`),
+    part('INSTAGRAM REELS', caption(p.instagram)),
+    part('TIKTOK', caption(p.tiktok)),
+    part('FIRST COMMENT', p.firstComment ?? '-'),
+  ].join('\n');
+}
+
+const stamp = (t) => { const ms = Math.round(t * 1000), z = (n, w = 2) => String(n).padStart(w, '0'); return `${z(Math.floor(ms / 3600000))}:${z(Math.floor(ms / 60000) % 60)}:${z(Math.floor(ms / 1000) % 60)},${z(ms % 1000, 3)}`; };
+
+export function subtitles(tl) {
+  const lines = []; let cur = [];
+  for (const w of tl.beats.flatMap((b) => b.words)) { cur.push(w); if (w.last || cur.length === 7) { lines.push(cur); cur = []; } }
+  return lines.map((l, i) => `${i + 1}\n${stamp(l[0].start)} --> ${stamp(l.at(-1).end)}\n${l.map((w) => w.w).join(' ')}\n`).join('\n');
+}
