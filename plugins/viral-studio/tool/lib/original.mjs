@@ -75,9 +75,11 @@ export async function remember(videos, name, video) {
 }
 export const history = past;
 
-/** Returns { fix: [...], think: [...] }. fix stops the final render. */
-export async function compare(videos, name, video, code, still = []) {
-  const all = await past(videos), me = all.findIndex((v) => v.name === name), before = me < 0 ? all : all.slice(0, me), last = before.at(-1), fix = [], think = [];
+/** The ads before this one in the same run of bulk. They count, although they may not be rendered yet. */
+const together = (videos, run, all) => Promise.all(run.map(async (n) => entry(n, JSON.parse(await fs.readFile(path.join(videos, n, 'video.json'), 'utf8')), all.find((v) => v.name === n)?.made ?? '')));
+/** Returns { fix: [...], think: [...] }. fix stops the final render. run: names of the ads before it in the same run. */
+export async function compare(videos, name, video, code, still = [], run = []) {
+  const all = await past(videos), me = all.findIndex((v) => v.name === name), older = me < 0 ? all : all.slice(0, me), before = [...older.filter((v) => !run.includes(v.name)), ...(await together(videos, run, all))], last = before.at(-1), fix = [], think = [];
   const text = spoken(video), w = words(text), now = entry(name, video, '');
   // Its own story and view
   if (!video.angle?.text || words(video.angle.text).length < 6) fix.push('It has no point of view. Put the view this video argues for in "angle": { "text": "...", "from": "person" }. Ask the person for theirs.');

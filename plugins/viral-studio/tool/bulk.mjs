@@ -61,11 +61,12 @@ console.log(`${plan.length} ads:`); for (const { p, motion, music } of plan) con
 const make = (id, ...more) => spawnSync(process.execPath, [path.join(root, 'make.mjs'), id, ...more], { stdio: 'inherit' }).status === 0, time = (f) => fs.stat(f).then((s) => s.mtimeMs, () => 0);
 const render = process.argv.includes('--render'), good = [], failed = [];
 for (const [i, { p }] of plan.entries()) {
+  const others = i ? [`--with=${plan.slice(0, i).map((x) => x.p.id).join(',')}`] : [];
   console.log(`\n[${i + 1} of ${plan.length}] ${p.id}`); const dir = path.join(videos, p.id), done = path.join(dir, 'out', `${p.id}.mp4`);
   if (render) {
     const ready = await time(done), newest = Math.max(...(await Promise.all(['video.json', 'scenes.js', `assets/product${path.extname(p.photo).toLowerCase()}`].map((f) => time(path.join(dir, f))))));
-    const ok = (ready > newest && !process.argv.includes('--again') ? (console.log('  already finished'), true) : make(p.id)) && (!p.post || make(p.id, '--post')); (ok ? good : failed).push(ok ? done : p.id);
-  } else (make(p.id, '--check') && make(p.id, '--stills') ? good : failed).push(p.id);
+    const ok = (ready > newest && !process.argv.includes('--again') ? (console.log('  already finished'), true) : make(p.id, ...others)) && (!p.post || make(p.id, '--post')); (ok ? good : failed).push(ok ? done : p.id);
+  } else { const fine = make(p.id, '--check', '--strict', ...others), drawn = make(p.id, '--stills'); (fine && drawn ? good : failed).push(p.id); }
 }
 console.log(`\n${render ? 'Finished' : 'Ready to look at'}: ${good.length} of ${plan.length}`); for (const g of good) console.log(`  ${render ? g : path.join(videos, g, 'out', 'stills.jpg')}`);
-if (failed.length) { console.log(`Not finished: ${failed.join(', ')}. The reason is above. Fix it and run the same command again; the finished ones are skipped.`); process.exitCode = 3; }
+if (failed.length) { console.log(render ? `Not finished: ${failed.join(', ')}. The reason is above. Fix it and run the same command again; the finished ones are skipped.` : `To fix before the render: ${failed.join(', ')}. See the CHANGE lines above.`); process.exitCode = 3; }

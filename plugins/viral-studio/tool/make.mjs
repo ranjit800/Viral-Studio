@@ -59,10 +59,11 @@ try {
   if (check || !(post || stills || draft)) {
     const still = [];
     for (const b of timeline.beats) if ((await motion(pages[0], b.id)) < 0.006) still.push(b.id);
-    const { fix, think } = await compare(path.resolve('videos'), name, video, code, still);
+    const { fix, think } = await compare(path.resolve('videos'), name, video, code, still, args.find((a) => a.startsWith('--with='))?.slice(7).split(',') ?? []);
     for (const x of fix) console.log(`  CHANGE: ${x}`); for (const x of think) console.log(`  THINK ABOUT: ${x}`);
     if (!fix.length) console.log('  Original enough next to your earlier videos.');
     if (fix.length && !args.includes('--anyway') && !check) { console.log('Stopped before the final render. Fix the CHANGE lines, then run it again.'); process.exitCode = 3; }
+    if (fix.length && args.includes('--strict')) process.exitCode = 3; // bulk counts these
     if (check || process.exitCode) throw 0;
   }
   if (post) {
