@@ -1,6 +1,6 @@
 ---
 name: make-video
-description: Viral Studio. Makes a narrated, animated vertical explainer video from a topic, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio" or names Viral Studio, asks for an explainer video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
+description: Viral Studio. Makes narrated, animated videos: explainers, study videos with real code on screen, and product videos from real product photos, in English, Hindi or Bengali. Short and tall, or 5 to 10 minutes and wide, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio" or names Viral Studio, asks for an explainer, lesson, product promo, YouTube video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
 ---
 
 # Make a video with Viral Studio
@@ -8,25 +8,28 @@ description: Viral Studio. Makes a narrated, animated vertical explainer video f
 Videos live in the person's current folder, under `videos/<name>/`. Use short names with letters, digits and hyphens. Never write inside the plugin's own folder.
 
 ## Before the first video in a session
-Run this. It installs once and is quick after that:
+Run this. It installs once and is quick after that. Every command below also goes through `run.mjs`, which brings an out-of-date copy up to date by itself, so never call the scripts in the data folder directly:
 
-`node "${CLAUDE_PLUGIN_ROOT}/tool/setup.mjs" "${CLAUDE_PLUGIN_DATA}"`
+`node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" setup`
 
 It needs Node.js 20 or newer, and Chrome or Edge. The first video also downloads about 200 MB of voice files from huggingface.co. If something is missing, say what to install and stop.
 
 ## Ask first, on the question screen
 A new video starts with the question screen, not with questions in the chat. After setup, say one line, such as "I've opened the question screen in your browser", and run this from the person's folder:
 
-`node "${CLAUDE_PLUGIN_DATA}/tool/ask.mjs"`
+`node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" ask`
 
 - It waits for the person, up to 30 minutes, so run it in the background and continue when it finishes. If you can't, run it in the foreground with the longest timeout you have.
 - It prints a link. Give the person that link in case the browser didn't open.
 - It prints `ANSWERS` and the answers, and saves them in `videos/answers.json`. It remembers voice, logo, colours and music for next time.
-- If their message already gives the topic and other choices and they want no questions, skip the screen and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
+- If their message already gives the topic and other choices and they want no questions, skip the screen, ask only for their view in one line, and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
-- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: topic; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds); language (English, Hindi or Bengali); voice; logo or watermark and which top corner; colours; music; where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
+- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); voice; logo or watermark and which top corner; colours; music; where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
 
 Using the answers:
+- `kind` goes in as it is. For `lesson` and `product`, read `${CLAUDE_PLUGIN_ROOT}/skills/make-video/kinds.md` before you write.
+- `angle` is the person's own view, and the video is built around it. Correct their spelling, translate Hinglish, and keep their meaning. If it is empty, ask once in the chat: what do they think, or what have they seen themselves? If they have none, suggest three views and let them pick one. Put it in `angle` with `"from": "person"` if they gave or picked it, or `"claude"` if they left it to you. If the facts say their view is wrong, tell them, and offer the closest view that is true.
+- `format` goes in as it is. For `long`, see "Long videos".
 - `style` goes in as it is. If it is `auto`, or missing from pasted answers, pick the style from the table below and say which one when you show the script. If they picked one that doesn't suit the topic, use it anyway.
 - `media` lists their own pictures and clips, with a note on what each shows. See "Their own pictures and clips".
 - `length`, `language`, `voice` and `music` go into `video.json` as they are. See "Languages".
@@ -34,9 +37,32 @@ Using the answers:
 - `colors` has `main` and `accent`. Set `sky` to `main` and `sun` to `accent`, use `main` as the leading colour, and check that text stays readable.
 - `platforms` says which post text to show at the end.
 - `notes` is what the video must include. Treat a claim in it like any other: check it first.
-- If the topic is broad, pick the most surprising angle and say which one when you show the script.
+- If the topic is broad, pick the part that fits their view best and say which one when you show the script.
 
 For a change to a finished video, don't open the screen. Ask only what you need to know.
+
+## Every video is its own
+YouTube doesn't pay for videos that look mass-produced: the same storyline again with new words, slideshows, or lightly changed copies. Nothing here can promise what YouTube decides, so never say that it will approve or pay. What you can do is make each video a new piece of work:
+- **A view.** The script argues for `angle`. It says something that a summary of the topic would not say, and it comes back at the end.
+- **A story shape that fits this topic.** Choose `structure` by what the topic is, not by what worked last time.
+
+  | `structure` | The story |
+  |---|---|
+  | `mystery` | Something makes no sense, and is uncovered step by step |
+  | `myth` | What most people believe, where it breaks, what replaces it |
+  | `journey` | Follow one thing through every place it goes |
+  | `timeline` | Dates, each causing the next |
+  | `versus` | Two sides, on the same points |
+  | `case` | One real event told closely, then what it shows |
+  | `inside` | One object, layer by layer |
+  | `whatif` | Change one thing and follow what breaks |
+  | `ladder` | Each answer raises a bigger question |
+  | `verdict` | Evidence for, evidence against, a judgement |
+- **New drawings.** Write the scenes from nothing for this topic. Never copy `scenes.js` from an earlier video or an example. Shared helpers from the tool are fine.
+- **Another look.** Each style has three `tone`s. Take a different one from last time, or another style if the topic allows.
+- **No false voice.** The narrator never claims to be a person with a job or an experience. Quote named sources instead.
+
+`videos/history.json` remembers earlier videos. The final render compares the new one with them, and **stops** when something is too close. Fix each `CHANGE` line in the script, the look or the drawings. Don't change words only to slip past the check. Use `--anyway` only when the person has read the lines and still wants it. A fixed logo, sign-off or intro is fine.
 
 ## Languages
 - `language` is `en`, `hi` or `bn`. The voice must speak the same language, or the command stops.
@@ -46,6 +72,9 @@ For a change to a finished video, don't open the screen. Ask only what you need 
 - End sentences with `।`, `?` or `!`. `at('शब्द')` and `beat:word` take the word exactly as written in `say`, without punctuation.
 - Hindi and Bengali word times are estimated from the sounds and the pauses, so they can be about 0.2 seconds off. English ones are measured. Put a comma before a word that a big move depends on.
 - Hindi and Bengali take longer to say. Aim for about 20% fewer words than the table under "Steps", then check the length NOTE.
+- A long video needs about 20% fewer words too, compared with the table under "Long videos".
+- In a study video the code itself stays as it is, in Latin letters. Spell a keyword in Hindi or Bengali letters in `say`, such as `लेट` for `let`, so that the voice says it right. Comments in the code can be in the video's language, because they are shown on screen.
+- For a product video, copy the facts from the pack as they are, then say them in the video's language without making them stronger.
 - You can't hear the result. Ask the person to listen for wrongly said names and numbers, and respell those words.
 
 ## Match the pictures to the topic
@@ -65,7 +94,7 @@ The video must look like its topic. A viewer with the sound off should know what
 The style sets the look, not the content. A map works in every style, and so do photos.
 
 ## Their own pictures and clips
-- Look at every picture before you write the script. For a clip, run `node "${CLAUDE_PLUGIN_DATA}/tool/find.mjs" look <file>` and open the sheet it makes. Use the note, but trust what you see.
+- Look at every picture before you write the script. For a clip, run `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" find look <file>` and open the sheet it makes. Use the note, but trust what you see.
 - Copy each file from `videos/<file>` to `videos/<name>/assets/`, with a short plain name, and list it in `media`.
 - Every file appears in the video, at the moment the voice talks about it, for at least two seconds. Write the script so that there is such a moment. If one really doesn't fit, ask before you leave it out.
 - Show it large: `backdrop()` for a photo with room around the subject, `picture()` for the rest. Keep faces, products and text whole, not cropped. Use `natural: true` for products, logos and screenshots, so their colours stay true.
@@ -73,7 +102,7 @@ The style sets the look, not the content. A map works in every style, and so do 
 - For pasted answers, the files are attached to the message. If they are missing, ask for them.
 
 ## Steps
-1. **Check the facts** on the web. Keep the sources for anything surprising.
+1. **Check the facts** on the web. Put the pages you really opened in `sources`, two or more. They go into the description.
 2. **Write the script** in `videos/<name>/video.json`, with short spoken sentences. Open with the surprise, never a greeting. Prefer "mostly" over a claim that is too strong.
 
    | Length | Words, about | Beats |
@@ -82,30 +111,51 @@ The style sets the look, not the content. A map works in every style, and so do 
    | 30 seconds | 85 | 5 to 7 |
    | 45 seconds | 130 | 7 to 9 |
    | 60 seconds | 170 | 9 to 12 |
-3. **Show the script and wait for a yes.** Skip this only if they asked you not to stop.
+3. **Show the script and wait for a yes.** Say which view, story shape and look you chose, in one line. Skip this only if they asked you not to stop.
 4. **Plan the pictures.** Read the drawing guide `${CLAUDE_PLUGIN_ROOT}/skills/make-video/visuals.md` and the example it names, under `${CLAUDE_PLUGIN_ROOT}/tool/examples/`. For each beat, write one line in `videos/<name>/pictures.md`: what the viewer sees, where it comes from (map, photo, their own file, pictogram, own drawing) and what moves. Then draw it in `videos/<name>/scenes.js`, one function per beat id.
-5. **Look before rendering.** Run with `--stills` and open `out/stills.jpg`. Fix overlaps, cropped shapes and empty scenes. Then ignore the captions: could someone tell the topic from the pictures alone? If not, redraw those beats. Check that the logo is readable on every background. If the command prints a NOTE about the length, fix the script and tell them what changed.
+5. **Look before rendering.** Run with `--stills` and open `out/stills.jpg`. Then run with `--check`, and fix what it says. Fix overlaps, cropped shapes and empty scenes. Then ignore the captions: could someone tell the topic from the pictures alone? If not, redraw those beats. Check that the logo is readable on every background. If the command prints a NOTE about the length, fix the script and tell them what changed.
 6. **Render**, then check frames at the scene changes.
-7. **Write `post.json`**, run with `--post`, and open `out/cover.jpg`. The file needs all three apps, but show them only the ones they picked.
+7. **Write `post.json`**, run with `--post`, and open `out/cover.jpg`. A long video needs only `youtube`. A Short needs all three apps, but show them only the ones they picked.
 8. **Give them** the video, the cover and the post text, with the sources. Offer to post it only if they have asked about posting.
 
 Commands, run from the folder that holds `videos/`:
 
-- `node "${CLAUDE_PLUGIN_DATA}/tool/find.mjs" photo "Taj Mahal" <name>` finds free photos; `icon`, `line` and `flag` find pictograms
-- `node "${CLAUDE_PLUGIN_DATA}/tool/make.mjs" <name> --stills`
-- `node "${CLAUDE_PLUGIN_DATA}/tool/make.mjs" <name>`, which takes a minute or two
-- `node "${CLAUDE_PLUGIN_DATA}/tool/make.mjs" <name> --post`
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" find photo "Taj Mahal" <name>` finds free photos; `icon`, `line` and `flag` find pictograms
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name> --stills` (`--chapter=2` for one chapter)
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name> --check` compares it with earlier videos and finds scenes that stand still
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" code <name>` runs the snippets of a lesson
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name>`, which takes a few minutes for a Short
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name> --post`
 
 Results are in `videos/<name>/out/`.
 
+## Long videos
+`"format": "long"` makes a wide video, 1920 x 1080. Use it for 5 to 10 minutes. It is for YouTube only.
+
+| Length | Words, about | Chapters | Beats |
+|---|---|---|---|
+| 5 minutes | 780 | 6 to 8 | 35 to 45 |
+| 8 minutes | 1250 | 7 to 9 | 55 to 70 |
+| 10 minutes | 1550 | 8 to 10 | 70 to 85 |
+
+- Tell them before you start that a long video uses much more of their Claude plan than a Short, and that the final render can take from ten minutes to an hour on their computer.
+- Replace `beats` with `chapters`: `[{ "title": "...", "beats": [...] }]`. The titles become YouTube chapters.
+- Write the outline first: one line for each chapter, with the question it opens and the one it answers. Show it together with the script.
+- The first 30 seconds show the strangest thing in the video and say what the viewer will know at the end. Every chapter opens a new question before it closes the old one. Never pad: if there is not enough to say, suggest a shorter length.
+- Draw one file for each chapter, `scenes/1-name.js`, `scenes/2-name.js` and so on. Shapes used in several chapters go in `scenes/_shared.js`.
+- Work chapter by chapter: draw one, look at it with `--stills --chapter=1`, fix it, then go on. If a limit stops you, the finished chapters are saved, and "continue my video" picks up from there.
+- Run the final render in the background, and tell them how much time is left from what it prints. After a change, only the changed chapters are drawn again.
+- Use `P` from the kit for places on the screen, because the picture is wide: `P.x`, `P.y`, `P.w` and `P.h` give the part above the captions.
+
 ## Script file
+- `kind`: `explainer` (the default), `lesson` or `product`. `angle`: `{ "text", "from" }`. `structure`, `tone` and `sources`: see above.
+- `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`.
 - `beats[].say` is what the voice says. `hold` adds a pause in seconds.
 - `sfx`: `hum`, `whoosh`, `pop` or `clap`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic.
 - `quiet` lists spans without background notes. `"music": false` turns them off.
 - `language`: `en` (the default), `hi` or `bn`.
 - `voice`: English `af_heart`, `af_bella`, `af_sarah`, `af_nicole` (whisper), `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep), `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`. Hindi `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`. Bengali `bn_15` and `bn_12` (women), `bn_0` and `bn_9` (men). The first Bengali video downloads 77 MB, and the post text gets a credit line for the voice by itself. Keep it: the licence asks for it.
 - `speed` changes how fast the voice talks. 1 is normal; stay between 0.9 and 1.15.
-
 - `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic` or `retro`.
 - `media`: the person's own files, such as `["assets/shop.jpg"]`. The command prints a NOTE for any that no scene uses.
 - `borders`: `india` (the default) draws India's outline as the Government of India does. `world` draws the lines of control. Crimea is part of Ukraine in both, as in the UN General Assembly resolutions.
@@ -117,7 +167,7 @@ Results are in `videos/<name>/out/`.
 - A scene gets the canvas and `{ t, dur, p, at }`. `at('word')` is the second that word is said. Tie every move to a word.
 - Draw from `t` only, with no randomness and no saved state, because frames are drawn out of order.
 - Import helpers from `/engine/kit.js` and maps from `/engine/map.js`. Draw topic-specific shapes in the video's own `scenes.js`.
-- The canvas is 1080 x 1920. Keep the picture between y 230 and 1300. Captions sit at y 1420. App buttons cover everything below 1550.
+- A Short is 1080 x 1920. Keep the picture between y 230 and 1300. Captions sit at y 1420. App buttons cover everything below 1550. A long video is 1920 x 1080, with the picture between y 80 and 880.
 - One meaning per colour through the whole video. Use `C.tomato`, `C.sun` and so on, never fixed colours for the background, so the style decides the look.
 - Something moves in every second. Tags are one to three words.
 

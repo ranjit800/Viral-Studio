@@ -156,14 +156,19 @@ const makers = {
 };
 const LENGTH = { whoosh: 0.45, pop: 0.18, clap: 0.2 };
 
-/** Soft plucked background notes. Quiet, so the voice stays on top. */
-function bed(track, gain, silences) {
-  const chords = [[220, 277.18, 329.63], [174.61, 220, 329.63], [196, 246.94, 293.66], [164.81, 246.94, 293.66]];
-  const step = 0.3;
-  for (let k = 0; k * step < track.length / RATE; k++) {
-    const at = k * step;
-    if (silences.some(([a, b]) => at >= a && at < b)) continue;
-    const c = chords[Math.floor(k / 8) % 4], f = c[[0, 2, 1, 2, 0, 1, 2, 1][k % 8]] * (k % 8 === 4 ? 2 : 1);
+const MOODS = [
+  { chords: [[220, 277.18, 329.63], [174.61, 220, 329.63], [196, 246.94, 293.66], [164.81, 246.94, 293.66]], order: [0, 2, 1, 2, 0, 1, 2, 1] },
+  { chords: [[196, 233.08, 293.66], [174.61, 220, 261.63], [155.56, 196, 233.08], [174.61, 220, 293.66]], order: [0, 1, 2, 1, 2, 1, 0, 2] },
+  { chords: [[146.83, 220, 293.66], [130.81, 196, 261.63], [174.61, 220, 261.63], [164.81, 220, 277.18]], order: [0, 0, 1, 2, 0, 2, 1, 2] },
+  { chords: [[164.81, 246.94, 329.63], [220, 261.63, 329.63], [196, 246.94, 392], [146.83, 220, 293.66]], order: [2, 1, 0, 1, 2, 0, 1, 0] },
+];
+/** Soft plucked background notes, quiet enough to leave the voice on top. Each video gets its own key, speed and pattern, and each chapter its own part. */
+function bed(track, gain, silences, seed, parts) {
+  const step = 0.27 + (seed % 5) * 0.02, key = 2 ** (((seed >> 3) % 7 - 3) / 12), total = track.length / RATE;
+  for (let k = 0; k * step < total; k++) {
+    const at = k * step; if (silences.some(([a, b]) => at >= a && at < b)) continue;
+    const part = Math.max(0, parts.findLastIndex((p) => at >= p)); if (part && at < parts[part] + 1.2) continue; // a breath before each chapter
+    const m = MOODS[(seed + part) % MOODS.length], c = m.chords[Math.floor(k / 8) % 4], f = key * c[m.order[k % 8]] * (k % 8 === 4 ? 2 : 1);
     const n = Math.floor(RATE * 0.7), a = new Float32Array(n);
     for (let i = 0; i < n; i++) { const t = i / RATE; a[i] = (Math.sin(6.2832 * f * t) + 0.3 * Math.sin(12.566 * f * t)) * Math.exp(-t * 7) * Math.min(1, t * 200); }
     add(track, a, at, gain);
@@ -172,9 +177,11 @@ function bed(track, gain, silences) {
 
 export function mix(voice, video, timeline) {
   const out = Float32Array.from(voice);
-  if (video.music !== false) bed(out, video.musicGain ?? 0.035, (video.quiet ?? []).map(([a, b]) => [when(timeline, a), when(timeline, b)]));
-  timeline.beats.slice(1).forEach((b) => add(out, makers.whoosh(RATE * 0.45), b.start - 0.12, 0.3));
-  for (const s of video.sfx ?? []) {
+  const opens = (video.chapters ?? []).map((c) => timeline.beats.find((b) => b.id === c.beats[0].id).start);
+  if (video.music !== false) bed(out, video.musicGain ?? 0.035, (video.quiet ?? []).map(([a, b]) => [when(timeline, a), when(timeline, b)]), crypto.createHash('sha1').update(video.title ?? '').digest().readUInt16BE(), opens);
+  // A whoosh between scenes suits a Short. In a long video it marks the chapters only.
+  timeline.beats.slice(1).filter((b) => video.format !== 'long' || opens.includes(b.start)).forEach((b) => add(out, makers.whoosh(RATE * 0.45), b.start - 0.12, 0.3));
+  for (const s of [...(video.sfx ?? []), ...video.beats.flatMap((b) => b.sfx ?? [])]) {
     const at = when(timeline, s.at), len = s.until ? when(timeline, s.until) - at : LENGTH[s.type];
     const a = makers[s.type](Math.floor(len * RATE));
     if (s.until) {

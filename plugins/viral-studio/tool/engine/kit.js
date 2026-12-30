@@ -1,14 +1,23 @@
 // Helpers that every scene can use. The colours and lettering come from the video's style (styles.js).
 // Colour carries meaning, so keep a colour for one idea through a whole video.
 import { STYLES } from './styles.js';
-export const W = 1080, H = 1920;
+/** Size of the picture. 1080 x 1920 for Shorts, 1920 x 1080 for long videos. Never write these numbers into a scene. */
+export let W = 1080, H = 1920;
+/** The part a drawing should fill: its middle (x, y), its size (w, h), and the height of the captions. */
+export const P = { wide: false, x: 540, y: 760, w: 940, h: 1070, captions: 1420 };
+export function setFormat(format) {
+  if (format !== 'long') return;
+  W = 1920; H = 1080; Object.assign(P, { wide: true, x: 960, y: 480, w: 1720, h: 800, captions: 972 });
+}
 /** Colours of the current style: ink (dark), paper (light), tomato, sky, sun, mint, plum, skin, hair. */
 export const C = { ...STYLES.cut.colors };
 /** The current style: font, map colours and so on. */
 export const T = { name: 'cut', ...STYLES.cut };
-export function setStyle(name = 'cut', colors) {
+export function setStyle(name = 'cut', colors, tone) {
   if (!STYLES[name]) throw new Error(`There is no style "${name}". Use ${Object.keys(STYLES).join(', ')}.`);
-  Object.assign(T, { name }, STYLES[name]); Object.assign(C, STYLES[name].colors, colors);
+  const s = STYLES[name], k = tone ? s.tones?.[tone] : {}; if (!k) throw new Error(`"${name}" has no tone "${tone}". Use ${Object.keys(s.tones).join(', ')}.`);
+  // comic and retro are printed on one of the person's own colours, if they gave any
+  Object.assign(T, { name }, s, { map: { ...s.map, ...k.map }, surface: (name === 'comic' ? colors?.sun : name === 'retro' ? colors?.paper : null) ?? k.surface ?? s.surface }); Object.assign(C, s.colors, k.colors, colors);
 }
 export const font = (size, face = T.font) => `800 ${size}px ${face}, Hindi, Bengali, sans-serif`; // Hindi and Bengali letters come from their own fonts
 const letters = new Intl.Segmenter('hi', { granularity: 'grapheme' });
@@ -30,10 +39,10 @@ export const go = (t, a, d = 0.5, e = ease.out) => e(clamp((t - a) / d));
 export function bg(c, color) {
   if (T.name === 'cut' && !color) color = C.sky;
   if (T.name === 'atlas') {
-    const g = c.createRadialGradient(W / 2, 760, 100, W / 2, 760, 1300); g.addColorStop(0, color ?? '#1a4258'); g.addColorStop(1, T.map.space);
+    const g = c.createRadialGradient(P.x, P.y, 100, P.x, P.y, 1300); g.addColorStop(0, color ?? T.surface); g.addColorStop(1, T.map.space);
     c.fillStyle = g;
-  } else if (T.name === 'dossier') c.fillStyle = color ?? '#b98f5e';
-  else c.fillStyle = color ?? { chalk: '#20392e', neon: '#0c0718', comic: C.sun, retro: C.paper }[T.name] ?? '#0f3b8c';
+  } else if (T.name === 'dossier') c.fillStyle = color ?? T.surface;
+  else c.fillStyle = color ?? T.surface;
   if (T.name === 'cut') c.fillStyle = color;
   c.fillRect(0, 0, W, H);
   if (T.name === 'dossier') { // a cork board, darker at the edges
@@ -46,17 +55,17 @@ export function bg(c, color) {
     c.restore(); vignette(c, 'rgb(4 14 9 / .6)');
   }
   if (T.name === 'neon') { // coloured light from two sides, and a faint grid
-    for (const [x, y, k] of [[60, 420, C.plum], [1040, 1050, C.sky]]) { const g = c.createRadialGradient(x, y, 0, x, y, 900); g.addColorStop(0, k); g.addColorStop(1, 'transparent'); c.save(); c.globalAlpha = 0.2; c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); }
+    for (const [x, y, k] of [[W * 0.06, H * 0.22, C.plum], [W * 0.96, H * 0.55, C.sky]]) { const g = c.createRadialGradient(x, y, 0, x, y, 900); g.addColorStop(0, k); g.addColorStop(1, 'transparent'); c.save(); c.globalAlpha = 0.2; c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); }
     c.save(); c.globalAlpha = 0.1; c.fillStyle = C.sky; for (let y = 30; y < H; y += 60) for (let x = 30; x < W; x += 60) c.fillRect(x - 2, y - 2, 4, 4); c.restore();
   }
   if (T.name === 'comic') { // printed dots, larger towards the bottom
     c.save(); c.globalAlpha = 0.13; c.fillStyle = C.ink; c.beginPath(); for (let j = 0, y = 0; y < H + 40; y += 32, j++) for (let x = (j % 2) * 18; x < W + 20; x += 36) { const q = 2 + (y / H) * 13; c.moveTo(x + q, y); c.arc(x, y, q, 0, 7); } c.fill(); c.restore();
   }
-  if (T.name === 'retro') { c.save(); c.globalAlpha = 0.13; rays(c, W / 2, 760, 14, C.sun); c.restore(); vignette(c, 'rgb(90 40 10 / .28)'); }
+  if (T.name === 'retro') { c.save(); c.globalAlpha = 0.13; rays(c, P.x, P.y, 14, C.sun); c.restore(); vignette(c, 'rgb(90 40 10 / .28)'); }
   if (T.name === 'blueprint') {
-    c.save(); c.strokeStyle = '#fff';
+    c.save(); c.strokeStyle = C.paper;
     for (const [step, a, w] of [[45, 0.07, 2], [225, 0.16, 3]]) { c.globalAlpha = a; c.lineWidth = w; c.beginPath(); for (let x = 0; x <= W; x += step) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 0; y <= H; y += step) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke(); }
-    c.restore(); vignette(c, 'rgb(3 14 46 / .55)');
+    c.restore(); if (bright(T.surface) < 0.5) vignette(c, 'rgb(3 10 30 / .55)');
   }
 }
 /** Sun rays from one point, turning with `turn`. */
@@ -69,9 +78,11 @@ export function burst(c, text, x, y, r, show = 1, { color = C.tomato, on = C.pap
   at(c, x, y, show, rot, () => { const star = (k) => { c.beginPath(); for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, q = r * k * (i % 2 ? 0.74 : 1 + 0.12 * Math.sin(i * 2.3)); c.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q); } c.closePath(); }; c.lineJoin = 'round'; star(1); c.fillStyle = color; c.fill(); c.strokeStyle = C.ink; c.lineWidth = 14; c.stroke(); let s = r * 0.8; do c.font = font((s -= 3)); while (c.measureText(text).width > r * 1.6 && s > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = s * 0.2; c.strokeText(text, 0, s * 0.05); c.fillStyle = on; c.fillText(text, 0, s * 0.05); });
 }
 export function vignette(c, color = 'rgb(0 0 0 / .45)') {
-  const g = c.createRadialGradient(W / 2, 800, 500, W / 2, 860, 1250); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, color);
+  const g = c.createRadialGradient(W / 2, P.y + 40, 500, W / 2, P.y + (P.wide ? 40 : 100), 1250); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, color);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
+/** 0 for black to 1 for white. */
+export const bright = (h) => [1, 3, 5].reduce((s, i, n) => s + (parseInt(h.slice(i, i + 2), 16) / 255) * [0.3, 0.59, 0.11][n], 0);
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 let corkTile;
 function cork() {
@@ -113,7 +124,7 @@ export function tag(c, text, x, y, { size = 76, color, on, rot, show = 1 } = {})
     c.beginPath(); c.rect(-w / 2 - 20, -h, (w + 40) * clamp(show), h * 2); c.clip();
     if (T.name === 'atlas') { box(c, 0, 0, w, h, 4, on ?? C.ink); box(c, -w / 2 + size * 0.07, 0, size * 0.14, h, 0, on ? C.ink : C.sun); c.fillStyle = color ?? C.paper; c.fillText(text, size * 0.07, size * 0.04); }
     else if (T.name === 'chalk') { if (on) box(c, 0, 0, w, h, 14, on); c.fillStyle = c.strokeStyle = color ?? C.paper; c.lineCap = 'round'; c.lineWidth = 6; if (!on) { c.beginPath(); c.moveTo(-w / 2 + 8, h * 0.42); c.quadraticCurveTo(0, h * 0.5, w / 2 - 8, h * 0.4); c.stroke(); } c.fillText(text, 0, 0); }
-    else { box(c, 0, 0, w, h, 0, on ?? '#0b2f73'); c.strokeStyle = color ?? C.paper; c.lineWidth = 5; c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = color ?? C.paper; c.fillText(text, 0, 0); }
+    else { box(c, 0, 0, w, h, 0, on ?? C.ink); c.strokeStyle = color ?? C.paper; c.lineWidth = 5; c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = color ?? C.paper; c.fillText(text, 0, 0); }
   });
 }
 export function shadow(c, blur = 24, y = 10, color = 'rgb(0 0 0 / .45)') { c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetY = y; }

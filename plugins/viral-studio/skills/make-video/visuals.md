@@ -4,18 +4,23 @@ Read one finished example first, the one nearest to the topic, in the plugin's `
 
 - `why-countries-intervene/`: a full `atlas` video, with one map running through all scenes
 - `noise-cancelling/`: a full `cut` video
+- `undersea-cables/`: a wide `atlas` video in three chapters
+- `var-let-const/`: a wide study video of almost five minutes, with code on screen
+- `sample-face-wash/`: a product video made from photos
 - `styles/chalk/`, `styles/neon/`, `styles/comic/` and `styles/retro/`: two short scenes in each of these styles
-- For `dossier` and `blueprint` there is no example. Use the helpers made for them, listed below
+- `styles/dossier/` and `styles/blueprint/`: one short scene in each of these styles
 
 Learn how they work. Don't copy their pictures. The helpers are described in `tool/engine/kit.js` and `tool/engine/map.js`.
 
 ## Where pictures come from, in this order
+`find` below is short for the `run.mjs` command with `find` from the skill.
+
 1. **The person's own files.**
 2. **A real map**, whenever the beat names a place.
 3. **A real photo**, whenever the beat names a person, building, object, animal or event that people would recognise.
-   `find.mjs photo "Taj Mahal" <video>` lists free photos from Wikimedia Commons and makes one sheet. **Open the sheet and look**, then save a good one with `--take 2 --as taj`. It only offers public domain, CC0 and CC BY photos, and the credit goes into the post text by itself. If the library is busy, wait a few minutes. Never use a photo of the wrong person or place as a stand-in.
+   `find photo "Taj Mahal" <video>` lists free photos from Wikimedia Commons and makes one sheet. **Open the sheet and look**, then save a good one with `--take 2 --as taj`. It only offers public domain, CC0 and CC BY photos, and the credit goes into the post text by itself. If the library is busy, wait a few minutes. Never use a photo of the wrong person or place as a stand-in.
 4. **Your own drawing** of the thing itself, for how something works. Large, with its real parts.
-5. **Pictograms** for small extras: `find.mjs icon ship oil`, `find.mjs line rocket`, `find.mjs flag india`. A pictogram alone is not a scene.
+5. **Pictograms** for small extras: `find icon ship oil`, `find line rocket`, `find flag india`. A pictogram alone is not a scene.
 
 A scene that is only labels, circles or arrows on a plain colour is not finished.
 
@@ -39,7 +44,7 @@ pin(c, m, 'Suez', go(t, at('canal'), 0.4, (p) => p), { label: 'Suez Canal' });
 ```js
 photo = await image('/video/assets/taj.jpg'); shop = await clip('/video/assets/shop.mp4'); // in preload()
 backdrop(c, photo, p, { from: { zoom: 1.05 }, to: { zoom: 1.25, y: -0.4 } });               // fills the screen, moves slowly
-picture(c, shop.at(t), W / 2, 760, 860, 1000, { show: go(t, 0.2, 0.4), label: 'Our shop' });  // framed the way the style does it
+picture(c, shop.at(t), P.x, P.y, 860, 1000, { show: go(t, 0.2, 0.4), label: 'Our shop' });  // framed the way the style does it
 ```
 
 ## Helpers made for a style
@@ -52,6 +57,9 @@ picture(c, shop.at(t), W / 2, 760, 860, 1000, { show: go(t, 0.2, 0.4), label: 'O
 - `retro`: `rays(c, x, y, n, color, turn)`, discs inside discs, and stripes. Outline in `C.ink`. `bg` takes any colour
 - `chalk` and `neon` are dark, so text and lines are `C.paper`. `comic` and `retro` are light, so they are `C.ink`
 - Any style: `bg`, `tag`, `picture`, `backdrop`, `art` with `stick`, `badge`, `curve`, `box`, `disc`, `blob`, `person`
+
+## Shorts and wide videos
+Use `P` for places, so nothing is cut off: `P.x` and `P.y` are the middle of the free space, `P.w` and `P.h` its size. In a wide video, use the width. Put the thing on one side and what it does on the other, or let the camera travel sideways. Don't leave a tall drawing alone in the middle.
 
 ## Keep it alive
 - Change the picture on every key word: a new country lights up, a part appears, a number counts.

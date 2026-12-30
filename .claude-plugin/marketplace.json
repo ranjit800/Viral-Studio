@@ -3,12 +3,12 @@
   "owner": {
     "name": "Debasmit"
   },
-  "description": "Make narrated vertical explainer videos with Claude.",
+  "description": "Make narrated explainer, study and product videos with Claude.",
   "plugins": [
     {
       "name": "viral-studio",
       "source": "./plugins/viral-studio",
-      "description": "Topic in, narrated vertical video and post details out. No per-video fee."
+      "description": "Topic, lesson or product in, narrated video and post details out. No per-video fee."
     }
   ]
 }

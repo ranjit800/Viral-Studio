@@ -1,0 +1,28 @@
+{
+  "title": "Read the back before you buy a face wash",
+  "kind": "product",
+  "style": "cut",
+  "tone": "garden",
+  "voice": "bf_emma",
+  "length": 30,
+  "structure": "choose",
+  "angle": { "text": "Nobody reads the back of the pack, but it is the only part that tells you if it suits you.", "from": "claude" },
+  "product": {
+    "name": "Sample Face Wash", "brand": "Sample Brand", "link": "paid",
+    "facts": [
+      { "text": "For oily skin", "from": "pack" },
+      { "text": "Contains neem extract", "from": "pack" },
+      { "text": "100 ml", "from": "pack" },
+      { "text": "Wet face, lather, rinse, twice a day", "from": "pack" }
+    ]
+  },
+  "media": ["assets/front.jpg", "assets/back.jpg", "assets/foam.jpg"],
+  "beats": [
+    { "id": "smell", "say": "Picking a face wash by its smell? Turn the pack around first.", "sfx": [{ "at": "smell:turn", "type": "whoosh" }] },
+    { "id": "back", "say": "The back tells you who it is for. This one says oily skin.", "sfx": [{ "at": "back:oily", "type": "pop" }] },
+    { "id": "inside", "say": "It lists neem extract, and there are a hundred millilitres in the tube." },
+    { "id": "use", "say": "The pack says twice a day. Wet your face, make a lather, and rinse it off." },
+    { "id": "not", "say": "Dry or sensitive skin? Then this label isn't talking to you. Look for one that does.", "sfx": [{ "at": "not:isn't", "type": "pop" }] },
+    { "id": "end", "say": "Oily skin? Then it may be worth a try. But read the label first, and then decide.", "hold": 0.8 }
+  ]
+}

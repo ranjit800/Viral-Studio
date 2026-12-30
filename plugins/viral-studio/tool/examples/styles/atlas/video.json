@@ -1,0 +1,12 @@
+{
+  "title": "atlas",
+  "style": "atlas",
+  "music": false,
+  "beats": [
+    {
+      "id": "demo",
+      "say": "How spices from India reached the markets of Venice.",
+      "hold": 0.6
+    }
+  ]
+}

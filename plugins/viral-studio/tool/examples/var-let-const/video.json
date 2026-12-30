@@ -1,0 +1,274 @@
+{
+  "title": "var, let and const, explained by one strange loop",
+  "kind": "lesson",
+  "format": "long",
+  "length": 300,
+  "style": "blueprint",
+  "tone": "chalk",
+  "voice": "am_michael",
+  "structure": "predict",
+  "angle": {
+    "text": "const does not mean the value can never change. It locks the name, not the thing, and that is what people mix up.",
+    "from": "claude"
+  },
+  "sources": [
+    "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/let",
+    "https://developer.mozilla.org/docs/Glossary/Hoisting"
+  ],
+  "chapters": [
+    {
+      "title": "A loop that prints 3, 3, 3",
+      "beats": [
+        {
+          "id": "guess",
+          "say": "Here is a tiny loop. It counts from zero to two, and prints each number a moment later. What do you expect to see?",
+          "hold": 1.8
+        },
+        {
+          "id": "surprise",
+          "say": "You would probably say zero, one, two. JavaScript says three, three, three.",
+          "hold": 0.6,
+          "sfx": [
+            {
+              "at": "surprise:three",
+              "type": "pop"
+            }
+          ]
+        },
+        {
+          "id": "swap",
+          "say": "Now change one word. Swap var for let, and run it again. Zero, one, two. Same loop, one word different.",
+          "sfx": [
+            {
+              "at": "swap:let",
+              "type": "pop"
+            }
+          ]
+        },
+        {
+          "id": "promise",
+          "say": "By the end of this lesson you will know exactly why. And you will know which word to type without thinking.",
+          "hold": 0.5
+        }
+      ]
+    },
+    {
+      "title": "var walks through walls",
+      "beats": [
+        {
+          "id": "box",
+          "say": "A variable is a box with a name on it. All three words make a box. The real difference is where that box can be seen."
+        },
+        {
+          "id": "walls",
+          "say": "Think of every pair of curly braces as a room. Code outside the room should not see what is inside."
+        },
+        {
+          "id": "leak",
+          "say": "But var does not care about that room. We make city inside the if, and we print it outside. It still works."
+        },
+        {
+          "id": "function",
+          "say": "There is one wall that var respects, and that is a function. An if or a loop cannot hold it."
+        },
+        {
+          "id": "stay",
+          "say": "Now the same code with let. The box stays in its room. Outside, JavaScript says city is not defined.",
+          "sfx": [
+            {
+              "at": "stay:not",
+              "type": "pop"
+            }
+          ]
+        },
+        {
+          "id": "favour",
+          "say": "That error looks like a problem. It is really a favour. It tells you at once, before a wrong value travels through your program.",
+          "hold": 0.5
+        }
+      ]
+    },
+    {
+      "title": "Using a box too early",
+      "beats": [
+        {
+          "id": "early",
+          "say": "Next puzzle. We print score on the first line, and create it on the second. Guess what happens with var.",
+          "hold": 1.6
+        },
+        {
+          "id": "undef",
+          "say": "No error. It prints undefined. JavaScript already knew about the name, but the ten had not been put in yet."
+        },
+        {
+          "id": "hoist",
+          "say": "This is called hoisting. It is as if the empty box is carried to the top, and the value stays behind."
+        },
+        {
+          "id": "locked",
+          "say": "With let, the same code stops. You cannot access score before initialization. The box exists, but it is locked until its own line runs.",
+          "sfx": [
+            {
+              "at": "locked:stops",
+              "type": "pop"
+            }
+          ]
+        },
+        {
+          "id": "zone",
+          "say": "That locked time has a grand name, the temporal dead zone. You can forget the name. Just remember, create it first, and then use it.",
+          "hold": 0.5
+        }
+      ]
+    },
+    {
+      "title": "The same name twice",
+      "beats": [
+        {
+          "id": "twice",
+          "say": "var has one more habit. Write the same name twice, and it says nothing. Asha is quietly replaced by Ravi."
+        },
+        {
+          "id": "many",
+          "say": "In three lines you would notice. In a thousand lines, somebody else's user is gone, and nobody told you."
+        },
+        {
+          "id": "refuse",
+          "say": "let refuses. The name user has already been declared. The program does not even start.",
+          "hold": 0.5,
+          "sfx": [
+            {
+              "at": "refuse:refuses",
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A bug you could really write",
+      "beats": [
+        {
+          "id": "party",
+          "say": "Here is a bug you could really write. Asha is logged in. We go through her guest list, and invite Ravi and Meera."
+        },
+        {
+          "id": "hello",
+          "say": "Then we say hello to the person who is logged in. And we greet Meera. Where did Asha go?",
+          "hold": 0.9,
+          "sfx": [
+            {
+              "at": "hello:meera",
+              "type": "pop"
+            }
+          ]
+        },
+        {
+          "id": "push",
+          "say": "The loop used the same name, and var has no room in a loop. So every guest walked into the same box, and Asha was pushed out."
+        },
+        {
+          "id": "safe",
+          "say": "Change both to let. The loop gets its own room, and its own box. Asha stays safe outside, and she gets her hello."
+        },
+        {
+          "id": "evening",
+          "say": "No error, no warning, just the wrong name on the screen. That is the kind of bug that can take you a whole evening to find.",
+          "hold": 0.5
+        }
+      ]
+    },
+    {
+      "title": "What const really locks",
+      "beats": [
+        {
+          "id": "price",
+          "say": "So what about const? It follows the same room rules as let. But once the box is filled, you cannot put a new value in it."
+        },
+        {
+          "id": "sixty",
+          "say": "Try to change the price from fifty to sixty, and you get an error. Assignment to constant variable."
+        },
+        {
+          "id": "cart",
+          "say": "Now the question that catches people. This cart is a const. Can we change what is inside it?",
+          "hold": 1.8
+        },
+        {
+          "id": "yes",
+          "say": "Yes. It prints two. const did not lock the cart. It only locked the name to this one cart.",
+          "sfx": [
+            {
+              "at": "yes:two",
+              "type": "pop"
+            }
+          ]
+        },
+        {
+          "id": "bag",
+          "say": "Picture a label tied to a bag. You cannot tie the label to another bag. But you can still open the bag, and put more things in."
+        },
+        {
+          "id": "freeze",
+          "say": "If you want the bag itself closed, use Object dot freeze. Now the two is ignored, and it still prints one. In strict mode, you even get an error.",
+          "hold": 0.5
+        }
+      ]
+    },
+    {
+      "title": "Back to the strange loop",
+      "beats": [
+        {
+          "id": "one",
+          "say": "Back to our loop. With var, there is only one box called i for the whole loop."
+        },
+        {
+          "id": "wait",
+          "say": "The printing waits. By the time it runs, the loop is finished, and that one box holds three. So every print reads three."
+        },
+        {
+          "id": "each",
+          "say": "With let, every round gets its own new box. The first holds zero, the next holds one, the last holds two. Each print reads its own.",
+          "hold": 0.6
+        }
+      ]
+    },
+    {
+      "title": "Which word should you type?",
+      "beats": [
+        {
+          "id": "table",
+          "say": "Side by side, then. Can it leave its room? Only var. Can the name be used twice? Only var. Can it get a new value? var and let, but not const."
+        },
+        {
+          "id": "score",
+          "say": "Quick test. The score of a player in a game. Which word? It goes up, so let.",
+          "hold": 0.4
+        },
+        {
+          "id": "week",
+          "say": "The number of days in a week? That one stays seven, so const.",
+          "hold": 0.4
+        },
+        {
+          "id": "list",
+          "say": "A list of friends that keeps growing? This is the tricky one. Still const, because you add to the same list. You never replace it.",
+          "hold": 0.4
+        },
+        {
+          "id": "rule",
+          "say": "So start with const. If the value really has to change, make it let. And keep var for reading old code."
+        },
+        {
+          "id": "why",
+          "say": "Not because let is bad. It is because const tells the next reader one thing for free. This name will not move."
+        },
+        {
+          "id": "task",
+          "say": "Now you try. Take the strange loop, and put const where var was. Guess first, then run it. Tell me in the comments what you saw.",
+          "hold": 1.2
+        }
+      ]
+    }
+  ]
+}

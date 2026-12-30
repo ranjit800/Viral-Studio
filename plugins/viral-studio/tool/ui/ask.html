@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Viral Studio video setup</title>
-<meta name="claude:search" content="A step-by-step form for setting up a short vertical explainer video. The person answers eleven questions, such as topic, animation style shown as moving previews, length, language, voice, own pictures, logo and colours, and a phone preview changes as they answer. Bold flat cut-paper colours, one per question. Also called a video brief form or wizard.">
+<meta name="claude:search" content="A step-by-step form for setting up an explainer, study or product video. The person picks an explainer, a study video or a product video, then answers questions such as topic, their own opinion, Short or long video, animation style shown as moving previews, length, language, voice, own pictures, logo and colours, and a phone preview changes as they answer. Bold flat cut-paper colours, one per question. Also called a video brief form or wizard.">
 <style>
 @font-face{font-family:Display;src:url(/engine/fonts/display.woff2);font-weight:800}
 :root{color-scheme:light;--ink:#1b1a2e;--paper:#f7efe0;--main:#3f7cf4;--accent:#ffbd2e;--bg:#ef4b35;--fg:#fff}
@@ -21,6 +21,7 @@ input[type=text],textarea{width:100%;font:inherit;font-size:20px;color:var(--ink
 textarea{min-height:130px;resize:vertical}
 ::placeholder{color:#6d6b7c}
 :focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+h1:focus{outline:none}
 label.f{display:block;font-weight:600;margin:20px 0 8px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
 .opts.n4{grid-template-columns:repeat(auto-fit,minmax(max(170px,40%),1fr))}
@@ -75,6 +76,7 @@ main:has(.looks) aside{align-self:start;position:sticky;top:28px}
 .bar i{flex:1;height:4px;border-radius:2px;background:rgb(255 255 255/.4);overflow:hidden}.bar i::after{content:"";display:block;height:100%;width:100%;background:#fff;transform-origin:left;animation:go var(--len,30s) linear infinite}
 @keyframes go{from{transform:scaleX(0)}}
 #ray{transform-origin:135px 200px;animation:spin 40s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.phone.wide{aspect-ratio:16/9;border-radius:22px}.phone.wide .title{inset:auto 5% 20%;font-size:17px}.phone.wide>video{object-position:50% 40%}
 @media(max-width:1000px){.looks{grid-template-columns:repeat(2,minmax(0,1fr))}.looks video{aspect-ratio:9/10}}
 @media(max-width:760px){main{grid-template-columns:1fr;align-items:start}form{min-height:0}aside{width:200px}.phone{border-width:7px;border-radius:28px}.title{font-size:15px}h1{margin-top:24px}dl div{grid-template-columns:84px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
@@ -105,7 +107,7 @@ main:has(.looks) aside{align-self:start;position:sticky;top:28px}
 {
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HOUSE = { main: '#3f7cf4', accent: '#ffbd2e' };
-const a = { topic: '', style: 'auto', media: [], length: 30, language: 'en', voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, music: 'on', platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
+const a = { kind: 'explainer', topic: '', level: 'new', facts: '', link: '', angle: '', style: 'auto', media: [], length: 30, language: 'en', voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, music: 'on', platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
 const token = new URLSearchParams(location.search).get('k'); // set when the plugin opened this page
 const LANGS = { en: ['English', 'Voice and captions in English'], hi: ['हिन्दी', 'Hindi voice and captions'], bn: ['বাংলা', 'Bengali voice and captions'] };
 const VOICES = {
@@ -125,21 +127,45 @@ const IDEAS = ['Why airplane windows are round', 'How UPI sends money in seconds
 const opts = (key, list, type = 'radio') => `<div class="opts n${list.length}">${list.map(([v, t, d, x = '']) => `<div class="opt"><input type="${type}" name="${key}" id="${key}-${v}" value="${v}" ${[].concat(a[key]).map(String).includes(String(v)) ? 'checked' : ''} aria-label="${esc(t + (d ? ', ' + d : ''))}"><b>${esc(t)}</b><span>${esc(d ?? '')}</span>${x}</div>`).join('')}</div>`;
 const bright = (h) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 
-const steps = [
-  { id: 'topic', name: 'Topic', bg: '#ef4b35', fg: '#fff', h: 'What should your video explain?', help: 'One clear question works best.',
-    html: () => `<input type="text" id="topic" data-k="topic" maxlength="160" aria-label="Topic" placeholder="Type your topic" value="${esc(a.topic)}"><div class="ideas">${IDEAS.map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div><p class="warn" id="warn" role="alert"></p>`,
-    ok: () => a.topic.trim() || 'Type a topic, or tap one of the ideas.', say: () => a.topic },
+const KINDS = {
+  explainer: { name: 'Explainer', about: 'A topic, a question or a true story', h: 'What should your video explain?', help: 'One clear question works best.', place: 'Type your topic', ideas: IDEAS },
+  lesson: { name: 'Study video', about: 'Teach a subject or code, step by step', h: 'What do you want to teach?', help: 'One idea per video. Code is shown large, and every result on screen comes from really running it.', place: 'For example: var, let and const', ideas: ['var, let and const in JavaScript', 'How a for loop works in Python', 'Why the sky is blue, for class 8'] },
+  product: { name: 'Product video', about: 'Promote something with its real photos', h: 'Which product is it?', help: 'The brand and the exact name on the pack.', place: 'Brand and product name', ideas: [] },
+};
+const VIEW = {
+  explainer: ['What do you think about it?', 'Your opinion, something you have seen yourself, or the one thing people get wrong. This is what makes the video yours and not a copy of others. Hinglish is fine.', 'For example: I think people blame the phone, but the real problem is the charger'],
+  lesson: ['What confuses people about it?', 'Where did you get stuck, or what do students always mix up? The lesson is built around that. Hinglish is fine.', 'For example: I thought const means the value can never change'],
+  product: ['What do you honestly think of it?', 'Who is it for, and what do you like or not like? If you have not used it, say so. The voice will never pretend that you did. Hinglish is fine.', 'For example: Good for people who hate strong perfume. I have not used it yet'],
+};
+const LINKS = { paid: ['A brand pays me', 'Shows “Ad” on the video'], gifted: ['I got it free', 'Shows “Free gift” on the video'], own: ['It is my product', 'Shows “Ad” on the video'], none: ['No connection', 'I bought it, or just like it'] };
+const LEVELS = { new: ['Complete beginner', 'Never seen it before'], some: ['Knows the basics', 'Wants it to click'], exam: ['Exam or interview', 'Needs the exact rules'] };
+const ALL = [
+  { id: 'kind', name: 'Kind', bg: '#1f6f78', fg: '#fff', h: 'What are we making today?', help: 'The questions after this one change with your choice.',
+    html: () => opts('kind', Object.entries(KINDS).map(([v, k]) => [v, k.name, k.about])), say: () => KINDS[a.kind].name },
+  { id: 'topic', name: 'Topic', bg: '#ef4b35', fg: '#fff', h: () => KINDS[a.kind].h, help: () => KINDS[a.kind].help,
+    html: () => `<input type="text" id="topic" data-k="topic" maxlength="160" aria-label="Topic" placeholder="${esc(KINDS[a.kind].place)}" value="${esc(a.topic)}"><div class="ideas">${KINDS[a.kind].ideas.map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div><p class="warn" id="warn" role="alert"></p>`,
+    ok: () => a.topic.trim() || (a.kind === 'product' ? 'Type the name of the product.' : 'Type a topic, or tap one of the ideas.'), say: () => a.topic },
+  { id: 'level', name: 'Viewers', only: 'lesson', bg: '#3f7cf4', fg: '#fff', h: 'Who is learning?', help: 'This sets how fast the lesson goes and how much it takes for granted.',
+    html: () => opts('level', Object.entries(LEVELS).map(([v, x]) => [v, ...x])), say: () => LEVELS[a.level][0] },
+  { id: 'facts', name: 'Facts', only: 'product', bg: '#3f7cf4', fg: '#fff', h: 'What is true about it?', help: 'Copy the points from the pack or from the brand. The video claims only what stands here, so nothing gets invented. Add the price or offer only if you want it in the video.',
+    html: () => `<textarea id="facts" data-k="facts" maxlength="3000" aria-label="Facts" placeholder="For example: 100 ml, for oily skin, with neem and salicylic acid, use twice a day">${esc(a.facts)}</textarea><p class="warn" id="warn" role="alert"></p>`,
+    ok: () => a.facts.trim().length > 9 || 'Add at least one fact from the pack.', say: () => a.facts },
+  { id: 'link', name: 'Connection', only: 'product', bg: '#ffbd2e', fg: '#1b1a2e', h: 'How do you know this product?', help: 'Viewers must be told when a video is an ad. The label is put in a corner for you, and in the post text.',
+    html: () => opts('link', Object.entries(LINKS).map(([v, x]) => [v, ...x])) + '<p class="warn" id="warn" role="alert"></p>', ok: () => Boolean(a.link) || 'Pick one. It decides the label on the video.', say: () => LINKS[a.link]?.[0] ?? '' },
+  { id: 'angle', name: 'Your view', bg: '#5b3a8c', fg: '#fff', h: () => VIEW[a.kind][0], help: () => VIEW[a.kind][1],
+    html: () => `<textarea id="angle" data-k="angle" maxlength="1500" aria-label="Your view" placeholder="${esc(VIEW[a.kind][2])}">${esc(a.angle)}</textarea><p class="warn" id="warn" role="alert"></p>`,
+    ok: () => a.angle.trim().split(/\s+/).length >= 4 || nudged || (nudged = true, 'One honest sentence is enough. If you leave it empty, Claude will ask you in the chat.'), say: () => a.angle || 'Claude will ask' },
   { id: 'style', name: 'Style', bg: '#1f6f78', fg: '#fff', h: 'Which animation style?', help: 'These are short clips of each one. The drawings themselves will be about your topic.',
     html: () => opts('style', [['auto', 'Let Claude choose', 'Picks the style that suits your topic best']])
       + `<div class="looks">${Object.entries(LOOKS).map(([v, [n, d]]) => `<div class="opt"><input type="radio" name="style" id="style-${v}" value="${v}" ${a.style === v ? 'checked' : ''} aria-label="${n}, ${d}"><video src="styles/${v}.mp4" muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay'} aria-hidden="true"></video><div><b>${n}</b><span>${d}</span></div></div>`).join('')}</div>`,
     say: () => a.style === 'auto' ? 'Claude chooses' : LOOKS[a.style][0] },
-  { id: 'media', name: 'Pictures', bg: '#a9dcc3', fg: '#1b1a2e', h: 'Add your own pictures or clips?', help: 'Optional. Photos, screenshots, a product, a short clip. Say what each one shows, and it goes where the voice talks about it.',
+  { id: 'media', name: 'Pictures', bg: '#a9dcc3', fg: '#1b1a2e', h: () => a.kind === 'product' ? 'Add real photos of the product' : 'Add your own pictures or clips?', help: () => a.kind === 'product' ? 'At least one, 3 to 5 is best: the front, the back label, what it looks like inside, and someone using it. A plain wall or white paper behind it lets it be cut out cleanly. The product is never redrawn.' : 'Optional. Photos, screenshots, a short clip. Say what each one shows, and it goes where the voice talks about it.',
     html: () => `<div class="file drop" id="drop"><input type="file" id="media" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm" aria-label="Choose pictures or clips"><span>${a.media.length ? 'Add more' : 'Drop files here, or tap to choose'}</span></div>
       <ul class="media">${a.media.map((m, n) => `<li>${m.clip ? `<video src="${m.url}" muted playsinline preload="metadata"></video>` : `<img src="${m.url}" alt="">`}<div><small>${esc(m.name)}</small><input type="text" maxlength="200" data-note="${n}" aria-label="What ${esc(m.name)} shows" placeholder="What does it show?" value="${esc(m.note)}"></div><button type="button" data-drop="${n}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join('')}</ul><p class="warn" id="warn" role="alert"></p>`,
-    ok: () => a.media.some((m) => m.busy) ? 'Your files are still being added. One moment.' : true,
+    ok: () => a.media.some((m) => m.busy) ? 'Your files are still being added. One moment.' : a.kind === 'product' && !a.media.length ? 'Add at least one real photo of the product.' : true,
     say: () => a.media.length ? a.media.map((m) => m.name + (m.note ? ` (${m.note})` : '')).join(', ') : 'None' },
-  { id: 'length', name: 'Length', bg: '#ffbd2e', fg: '#1b1a2e', h: 'How long should it be?', help: 'Shorter videos are easier to watch to the end.',
-    html: () => opts('length', [[15, '15 seconds', 'One quick fact'], [30, '30 seconds', 'Best for most topics'], [45, '45 seconds', 'A few steps'], [60, '60 seconds', 'A full story']]), say: () => `${a.length} seconds` },
+  { id: 'length', name: 'Length', bg: '#ffbd2e', fg: '#1b1a2e', h: 'A Short, or a long video?', help: 'Shorts are tall, for phones. Long videos are wide, for normal YouTube, with chapters. A long one takes far more of your Claude plan and your computer’s time.',
+    html: () => `<label class="f" style="margin-top:0">Short</label>` + opts('length', [[15, '15 seconds', 'One quick fact'], [30, '30 seconds', 'Best for most topics'], [45, '45 seconds', 'A few steps'], [60, '60 seconds', 'A full story']]) + `<label class="f">Long</label>` + opts('length', [[300, '5 minutes', 'About 4 chapters'], [480, '8 minutes', 'About 6 chapters'], [600, '10 minutes', 'About 7 chapters']]), say: () => long() ? `${a.length / 60} minutes, wide` : `${a.length} seconds` },
   { id: 'language', name: 'Language', bg: '#1f6f78', fg: '#fff', h: 'Which language?', help: 'The voice, the captions and the words in the pictures all use it. You can type your topic in any language.',
     html: () => opts('language', Object.entries(LANGS).map(([v, [n, d]]) => [v, n, d])), say: () => LANGS[a.language][0] },
   { id: 'voice', name: 'Voice', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: 'Tap Listen to hear each voice.',
@@ -158,38 +184,44 @@ const steps = [
   { id: 'music', name: 'Music', bg: '#ef4b35', fg: '#fff', h: 'Background music?', help: 'The music is made by the tool, so there is nothing to license.',
     html: () => opts('music', [['on', 'Soft music', 'Quiet notes under the voice'], ['off', 'No music', 'Voice and sound effects']]), say: () => a.music === 'on' ? 'Soft music' : 'No music' },
   { id: 'platforms', name: 'Post on', bg: '#ffbd2e', fg: '#1b1a2e', h: 'Where will you post it?', help: 'Pick all that fit. You get a caption and hashtags for each one.',
-    html: () => opts('platforms', Object.entries(APPS).map(([v, t]) => [v, t]), 'checkbox') + '<p class="warn" id="warn" role="alert"></p>',
-    ok: () => a.platforms.length > 0 || 'Pick at least one.', say: () => a.platforms.map((p) => APPS[p]).join(', ') },
+    html: () => long() ? '<p class="help"><b>YouTube.</b> A long, wide video goes there. Instagram and TikTok are for Shorts.</p><p class="warn" id="warn" role="alert"></p>' : opts('platforms', Object.entries(APPS).map(([v, t]) => [v, t]), 'checkbox') + '<p class="warn" id="warn" role="alert"></p>',
+    ok: () => a.platforms.length > 0 || 'Pick at least one.', say: () => long() ? 'YouTube' : a.platforms.map((p) => APPS[p]).join(', ') },
   { id: 'notes', name: 'Extras', bg: '#a9dcc3', fg: '#1b1a2e', h: 'Anything it must include?', help: 'Optional. A fact, your website, or a last line such as “Follow for more”.',
     html: () => `<textarea id="notes" data-k="notes" maxlength="1000" aria-label="Anything to include" placeholder="Leave empty if there is nothing">${esc(a.notes)}</textarea>`, say: () => a.notes || 'Nothing extra' },
 ];
-let i = 0, seen = 0, done = false; const player = new Audio();
+let steps = [];
+const setKind = () => { steps = ALL.filter((s) => !s.only || s.only === a.kind); };
+const text = (x) => typeof x === 'function' ? x() : x;
+const long = () => a.length >= 300;
+let i = 0, seen = 0, done = false, nudged = false, lengthSet = false; const player = new Audio();
 
 function preview() {
-  const r = document.documentElement.style, own = a.palette === 'brand', words = (a.topic.trim() || 'Your topic goes here').split(/\s+/), hit = Math.max(0, words.length - 2);
+  const r = document.documentElement.style, own = a.palette === 'brand', words = (a.topic.trim() || (a.kind === 'product' ? 'Your product here' : 'Your topic goes here')).split(/\s+/), hit = Math.max(0, words.length - 2);
   r.setProperty('--main', own ? a.main : HOUSE.main); r.setProperty('--accent', own ? a.accent : HOUSE.accent); r.setProperty('--len', `${a.length}s`);
   $('#ptitle').innerHTML = words.slice(0, 14).map((w, n) => n === hit ? `<em>${esc(w)}</em>` : esc(w)).join(' ');
-  $('#plen').textContent = `0:${String(a.length).padStart(2, '0')}`.replace('0:60', '1:00');
+  $('#plen').textContent = `${Math.floor(a.length / 60)}:${String(a.length % 60).padStart(2, '0')}`; $('.phone').classList.toggle('wide', long());
   const v = $('#look'), src = a.style === 'auto' ? '' : `styles/${a.style}.mp4`; v.hidden = !src;
   if (src && v.getAttribute('src') !== src) { v.src = src; if (!still) v.play().catch(() => {}); }
   const m = $('#mark'); m.className = `mark ${a.corner[0]}${a.mark === 'logo' ? ' img' : ''}`; m.textContent = a.mark === 'text' ? a.text : '';
   if (a.mark === 'logo' && a.logo) { const im = new Image(); im.src = a.logo; im.alt = ''; m.append(im); }
   if (steps[i]?.id === 'palette') $('#warn').textContent = own && bright(a.accent) < .2 ? 'This highlight is too dark for captions. Try a lighter one.' : '';
 }
+const dots = () => steps.map((x, n) => `<li class="${n <= i ? 'on' : ''}"><button type="button" data-go="${n}" ${n > seen ? 'disabled' : ''} aria-label="${x.name}" ${n === i ? 'aria-current="step"' : ''}></button></li>`).join('');
 function show(focus = true) {
+  setKind();
   const s = steps[i], last = !s; player.pause();
   document.body.style.setProperty('--bg', s?.bg ?? '#3f7cf4'); document.body.style.setProperty('--fg', s?.fg ?? '#fff');
-  $('#steps').innerHTML = steps.map((x, n) => `<li class="${n <= i ? 'on' : ''}"><button type="button" data-go="${n}" ${n > seen ? 'disabled' : ''} aria-label="${x.name}" ${n === i ? 'aria-current="step"' : ''}></button></li>`).join('');
-  $('#q').innerHTML = s ? `<h1 tabindex="-1">${s.h}</h1><p class="help">${s.help}</p>${s.html()}`
+  $('#steps').innerHTML = dots();
+  $('#q').innerHTML = s ? `<h1 tabindex="-1">${text(s.h)}</h1><p class="help">${text(s.help)}</p>${s.html()}`
     : `<h1 tabindex="-1">Ready to make it?</h1><p class="help">${token ? 'Next, Claude writes the script and shows it to you before drawing.' : 'Copy your answers and paste them in the chat.'}</p><dl>${steps.map((x, n) => `<div><dt>${x.name}</dt><dd>${esc(x.say())}</dd><button type="button" data-go="${n}" aria-label="Change ${x.name}">Change</button></div>`).join('')}</dl><p class="warn" id="warn" role="alert"></p>`;
   $('#back').hidden = i === 0; $('#next').textContent = last ? (token ? 'Make my video' : 'Copy my answers') : i === steps.length - 1 ? 'Review' : 'Next';
   preview();
   if (focus) ($('#q > input[type=text],#q textarea') ?? $('#q h1')).focus({ preventScroll: true });
 }
 const go = (n) => { i = n; seen = Math.max(seen, n); show(); scrollTo(0, 0); };
-const answers = () => ({ topic: a.topic.trim(), style: a.style, media: a.media.map(({ file, note }) => ({ file, note: note.trim() })), length: Number(a.length), language: a.language, voice: a.voice,
+const answers = () => ({ kind: a.kind, topic: a.topic.trim(), ...(a.kind === 'lesson' && { level: a.level }), ...(a.kind === 'product' && { product: { link: a.link, facts: a.facts.trim() } }), angle: a.angle.trim(), format: long() ? 'long' : 'short', style: a.style, media: a.media.map(({ file, note }) => ({ file, note: note.trim() })), length: Number(a.length), language: a.language, voice: a.voice,
   watermark: a.mark === 'none' ? null : a.mark === 'text' ? { text: a.text.trim(), corner: a.corner } : { image: a.logoName, corner: a.corner },
-  colors: a.palette === 'brand' ? { main: a.main, accent: a.accent } : null, music: a.music === 'on', platforms: a.platforms, notes: a.notes.trim() });
+  colors: a.palette === 'brand' ? { main: a.main, accent: a.accent } : null, music: a.music === 'on', platforms: long() ? ['youtube'] : a.platforms, notes: a.notes.trim() });
 
 async function finish() {
   const w = $('#warn');
@@ -240,7 +272,10 @@ $('#form').addEventListener('change', (e) => {
     if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5e6) { $('#warn').textContent = 'Use a PNG, JPG or WebP picture under 5 MB.'; return; }
     const r = new FileReader(); r.onload = () => { a.logo = r.result; a.logoName = f.name; show(false); }; r.readAsDataURL(f);
   } else if (t.name) {
-    if (t.type === 'checkbox') a[t.name] = Object.keys(APPS).filter((p) => $(`#platforms-${p}`).checked); else a[t.name] = t.value;
+    if (t.type === 'checkbox') a[t.name] = Object.keys(APPS).filter((p) => $(`#platforms-${p}`).checked); else a[t.name] = t.type === 'radio' && t.name === 'length' ? Number(t.value) : t.value;
+    if (t.name === 'length') lengthSet = true;
+    if (t.name === 'link') $('#warn').textContent = '';
+    if (t.name === 'kind') { setKind(); seen = 0; if (!lengthSet) a.length = a.kind === 'lesson' ? 300 : 30; $('#steps').innerHTML = dots(); }
     if (t.name === 'language') fitVoice();
     if (['mark', 'palette'].includes(t.name)) { show(false); $(`#${t.name}-${t.value}`).focus(); } else preview();
   }

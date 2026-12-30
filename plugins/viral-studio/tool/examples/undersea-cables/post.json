@@ -1,0 +1,9 @@
+{
+  "cover": { "at": "many:five", "lines": ["The internet", "is down here"] },
+  "youtube": {
+    "titles": ["Your messages travel along the sea floor", "The internet runs through a cable as thin as a garden hose", "Who looks after the cables that carry the internet?"],
+    "description": "Almost all international internet traffic runs through cables on the sea floor. Here is what is inside one, and what breaks them.",
+    "hashtags": ["internet", "technology", "engineering"], "tags": ["undersea cables", "submarine cable", "how the internet works"],
+    "categoryId": "27", "madeForKids": false, "realisticSyntheticMedia": false
+  }
+}

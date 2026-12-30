@@ -1,0 +1,12 @@
+{
+  "title": "dossier",
+  "style": "dossier",
+  "music": false,
+  "beats": [
+    {
+      "id": "demo",
+      "say": "The painting vanished, and nobody noticed for a day.",
+      "hold": 0.6
+    }
+  ]
+}

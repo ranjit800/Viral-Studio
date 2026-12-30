@@ -99,6 +99,31 @@ To change a video, say so in the same chat, for example "make the ending shorter
 
 You can also start it with `/viral-studio:make-video`.
 
+### Long videos
+
+Choose 5, 8 or 10 minutes on the question screen. The video is wide, for normal YouTube, and has chapters.
+
+- It uses much more of your Claude plan than a Short, because Claude draws every scene. On a small plan, start with 5 minutes. If you reach your limit, wait for the reset and say "continue my video". Finished chapters are kept.
+- The final render can take from ten minutes to an hour, depending on your computer. Keep it plugged in and awake.
+
+### Study videos
+
+Choose **Study video** and say what confuses people about the topic. For JavaScript, Claude runs the code to show the real result. For Python lessons, install Python first.
+
+### Product videos
+
+Choose **Product video**. You need:
+
+- 3 to 5 real photos, on a plain background that has another colour than the product
+- the facts from the pack or the brand
+- your honest opinion, and whether you were paid, got it free, or own the brand
+
+If it is an ad, a label stays on the video and in the post text. Rules differ between countries and brands, so check yours before you post.
+
+### "Stopped before the final render"
+
+The new video is too close to an earlier one. Claude reads what has to change and fixes it. Your own opinion on the question screen helps the most. This check lowers the risk of videos that look mass-produced, but only YouTube decides what it pays for.
+
 ## 5. Post to YouTube (optional)
 
 Say **"Connect my YouTube"** and Claude guides you. You need a free Google Cloud project. Uploads are private unless you ask for something else. For Instagram and TikTok, post from your phone with the cover and the text in `post.txt`.
@@ -116,6 +141,7 @@ Say **"Connect my YouTube"** and Claude guides you. You need a free Google Cloud
 | The voice does not download | Check that your network allows `huggingface.co` |
 | "The photo library is busy" | Wait a few minutes. The rest of the video still works |
 | An iPhone photo (HEIC) is refused | Save or send it as JPG first |
+| "The product could not be told apart from its background" | Take the photo again on a wall or paper of another colour |
 | You reached your Claude limit | Wait for it to reset. Your files are saved, so you can continue |
 
 ## 7. Update or remove

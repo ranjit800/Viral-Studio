@@ -1,12 +1,22 @@
 # Viral Studio
 
-A Claude Code plugin that turns a topic into a narrated vertical video for YouTube Shorts, Instagram Reels and TikTok.
+A Claude Code plugin that turns a topic, a lesson or a product into a narrated video: a tall Short for YouTube Shorts, Instagram Reels and TikTok, or a wide video of 5 to 10 minutes for YouTube.
 
-You say **"Create a video using my Viral Studio"**. A question screen opens in your browser and asks for the topic, animation style, your own pictures or clips, length, language, voice, logo, colours and music. Claude writes the script, shows it to you, then makes:
+You say **"Create a video using my Viral Studio"**. A question screen opens in your browser and asks what kind of video you want, the topic, your own view, animation style, your own pictures or clips, length, language, voice, logo, colours and music. Claude writes the script, shows it to you, then makes:
 
-- the video, 1080 x 1920, with voice, captions, animation and music
+- the video, 1080 x 1920 or 1920 x 1080, with voice, captions, animation and music
 - a cover image and subtitles
-- titles, captions and hashtags for each app
+- titles, captions and hashtags for each app, with chapters for a long video
+
+Three kinds of video:
+
+| Kind | What it does |
+|---|---|
+| Explainer | A topic, a question or a true story, built around your own opinion |
+| Study video | Teaches one idea. Code is shown large, and every result on screen comes from really running it |
+| Product video | Uses your real product photos, only claims from the pack or brand, and an "Ad" label when it is one |
+
+Before the final render, each video is compared with your earlier ones. If the story, wording, look or drawings are too similar, it stops and says what to change. This lowers the risk that your videos look mass-produced. It can't promise what YouTube decides.
 
 Eight animation styles, each shown as a moving preview on the question screen, or let Claude choose:
 

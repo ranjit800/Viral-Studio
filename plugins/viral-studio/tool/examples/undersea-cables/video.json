@@ -1,0 +1,30 @@
+{
+  "title": "Your messages travel along the sea floor",
+  "format": "long",
+  "style": "atlas",
+  "tone": "night",
+  "voice": "bm_george",
+  "structure": "inside",
+  "angle": { "text": "People worry about who controls the internet, but hardly anyone asks who looks after the few cables it runs through.", "from": "claude" },
+  "sources": [
+    "https://www.itu.int/en/mediacentre/backgrounders/Pages/submarine-cable-resilience.aspx",
+    "https://engadget.com/2187834/how-transatlantic-internet-cables-work"
+  ],
+  "chapters": [
+    { "title": "Down, not up", "beats": [
+      { "id": "down", "say": "Send a message across an ocean, and it probably won't go up to a satellite. It goes down.", "sfx": [{ "at": "down:down", "type": "whoosh" }] },
+      { "id": "share", "say": "About ninety-nine percent of international internet traffic runs through cables on the sea floor." },
+      { "id": "many", "say": "More than five hundred cable systems are in the water or on the way.", "hold": 0.5 }
+    ] },
+    { "title": "As thin as a garden hose", "beats": [
+      { "id": "hose", "say": "You might expect something huge. Each one is only about as thick as a garden hose.", "sfx": [{ "at": "hose:garden", "type": "pop" }] },
+      { "id": "inside", "say": "Peel it open, and at the centre are glass fibres, no thicker than a human hair. Your message is a flicker of light inside one of them." },
+      { "id": "boost", "say": "The light fades on the way, so boosters along the cable make it bright again.", "hold": 0.5 }
+    ] },
+    { "title": "What breaks them", "beats": [
+      { "id": "breaks", "say": "And they do break. The United Nations counts around a hundred and fifty to two hundred incidents every year." },
+      { "id": "anchor", "say": "Most of the time it isn't sharks or spies. About eighty percent come from people, usually a dragged anchor or a fishing net.", "sfx": [{ "at": "anchor:anchor", "type": "pop" }] },
+      { "id": "end", "say": "We argue about who controls the internet. Maybe the better question is, who is looking after the cables?", "hold": 1 }
+    ] }
+  ]
+}

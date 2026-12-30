@@ -1,0 +1,12 @@
+{
+  "title": "cut",
+  "style": "cut",
+  "music": false,
+  "beats": [
+    {
+      "id": "demo",
+      "say": "Why your heart beats faster when you are scared.",
+      "hold": 0.6
+    }
+  ]
+}

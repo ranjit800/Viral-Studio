@@ -2,6 +2,13 @@
   "title": "Why countries really join other wars",
   "length": 30,
   "style": "atlas",
+  "tone": "day",
+  "structure": "myth",
+  "angle": { "text": "When a country says it is helping, the map tells you more than the speech does.", "from": "claude" },
+  "sources": [
+    "https://www.themoscowtimes.com/2015/09/21/why-russia-is-expanding-its-naval-base-in-syria-a49697/pdf",
+    "https://www.airuniversity.af.edu/Portals/10/JEMEAA/Journals/Volume-01_Issue-2/JEMEAA_01_2_Mens.pdf"
+  ],
   "voice": "am_michael",
   "beats": [
     { "id": "hook", "say": "Countries rarely join someone else's war just to help.",

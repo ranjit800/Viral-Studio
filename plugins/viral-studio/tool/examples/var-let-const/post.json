@@ -1,0 +1,10 @@
+{
+  "cover": { "at": "surprise.end-0.5", "lines": ["Why 3, 3, 3?"] },
+  "youtube": {
+    "titles": ["Why does this loop print 3, 3, 3? var, let and const", "const does not mean what you think", "var, let and const, explained by one strange loop"],
+    "description": "One small loop prints 3, 3, 3. Change one word and it prints 0, 1, 2. This lesson uses it to show what var, let and const really do, with every result taken from running the code.",
+    "hashtags": ["javascript", "webdevelopment", "learntocode"],
+    "tags": ["var let const", "javascript tutorial", "javascript scope", "hoisting", "const object"]
+  },
+  "firstComment": "Put const in the loop instead of var. What did you see?"
+}

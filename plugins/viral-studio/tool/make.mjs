@@ -1,14 +1,18 @@
 // Run from the folder that holds videos/. <video> is the name of a folder inside it.
 // node make.mjs <video>            full video with voice
 // node make.mjs <video> --draft    no voice, estimated timing (quick look)
-// node make.mjs <video> --stills   one contact sheet of stills instead of a video
+// node make.mjs <video> --stills   one contact sheet of stills instead of a video (--chapter=2 for one chapter of a long video)
+// node make.mjs <video> --check    compares it with earlier videos and looks for scenes that stand still
 // node make.mjs <video> --post     cover image, subtitles and post text, from post.json
+// node make.mjs <video> --anyway   full video although the check found something. Only when the person says so.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildTimeline, mix, wav, modelsIn, when } from './lib/audio.mjs';
-import { openPages, render, master, shot, cover, ffmpegPath, clipFrames } from './lib/render.mjs';
+import { loadVideo, sceneCode, chapterTimes } from './lib/plan.mjs';
+import { compare, remember, adLabel } from './lib/original.mjs';
+import { openPages, renderParts, master, shot, cover, motion, ffmpegPath, clipFrames } from './lib/render.mjs';
 import { checkPost, postText, subtitles } from './lib/post.mjs';
 import { voiceOf } from './lib/voices.mjs';
 
@@ -17,17 +21,17 @@ for (const e of ['uncaughtException', 'unhandledRejection']) process.prependList
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), name = args.find((a) => !a.startsWith('--'));
-const draft = args.includes('--draft'), stills = args.includes('--stills'), post = args.includes('--post');
-if (!name || !/^[\w-]+$/.test(name)) { console.error('Usage: node make.mjs <video> [--draft | --stills | --post]'); process.exit(1); }
+const draft = args.includes('--draft'), stills = args.includes('--stills'), post = args.includes('--post'), check = args.includes('--check');
+if (!name || !/^[\w-]+$/.test(name)) { console.error('Usage: node make.mjs <video> [--draft | --stills | --check | --post]'); process.exit(1); }
 
 const dir = path.resolve('videos', name), out = path.join(dir, 'out');
-const video = JSON.parse(await fs.readFile(path.join(dir, 'video.json'), 'utf8'));
+const video = await loadVideo(dir), long = video.format === 'long', code = await sceneCode(dir);
 await fs.mkdir(out, { recursive: true });
 const mark = video.watermark;
 if (mark && !mark.text === !mark.image) throw new Error('watermark needs either "text" or "image"');
 if (mark?.image) await fs.access(path.join(dir, mark.image)).catch(() => { throw new Error(`The logo is missing: ${path.join(dir, mark.image)}`); });
 const credits = JSON.parse(await fs.readFile(path.join(dir, 'credits.json'), 'utf8').catch(() => '[]'));
-const details = post && checkPost({ ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits, voiceCredit: voiceOf(video).model?.credit });
+const details = post && checkPost({ long, ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits, voiceCredit: voiceOf(video).model?.credit });
 await modelsIn(path.join(root, '..', 'models'));
 const bin = await ffmpegPath();
 
@@ -36,33 +40,48 @@ const { timeline, track } = await buildTimeline(video, { cacheDir: path.join(dir
 console.log(`  ${timeline.duration.toFixed(1)} seconds`);
 const off = video.length ? timeline.duration - video.length : 0;
 if (Math.abs(off) > video.length * 0.1) console.log(`  NOTE: ${Math.abs(off).toFixed(0)} seconds ${off > 0 ? 'over' : 'under'} the ${video.length} asked for. ${off > 0 ? 'Cut' : 'Add'} about ${Math.round(Math.abs(off) * 2.8)} words.`);
-timeline.style = video.style; timeline.borders = video.borders; timeline.colors = video.colors; timeline.watermark = video.watermark;
+Object.assign(timeline, { format: video.format, files: video.files, tone: video.tone, captions: video.captions, ad: adLabel(video) }); timeline.style = video.style; timeline.borders = video.borders; timeline.colors = video.colors; timeline.watermark = video.watermark;
 
 // Pictures and clips the person gave must show up in the video.
-const files = await fs.readdir(path.join(dir, 'assets')).catch(() => []), drawn = await fs.readFile(path.join(dir, 'scenes.js'), 'utf8');
+const files = await fs.readdir(path.join(dir, 'assets')).catch(() => []);
 for (const m of video.media ?? []) {
   if (!files.includes(path.basename(m))) throw new Error(`The file is missing: ${path.join(dir, m)}`);
-  if (!drawn.includes(path.basename(m))) console.log(`  NOTE: ${m} is not used in scenes.js yet.`);
+  if (!code.includes(path.basename(m))) console.log(`  NOTE: ${m} is not used in the scenes yet.`);
 }
 for (const f of files) if (/\.(mp4|mov|webm|m4v)$/i.test(f)) await clipFrames(bin, path.join(dir, 'assets', f), path.join(dir, '.cache', 'clips', 'assets', f));
 
 const { pages, close } = await openPages(path.join(root, 'engine'), dir, timeline, stills || post ? 1 : 4);
 try {
+  if (check || !(post || stills || draft)) {
+    const still = [];
+    for (const b of timeline.beats) if ((await motion(pages[0], b.id)) < 0.006) still.push(b.id);
+    const { fix, think } = await compare(path.resolve('videos'), name, video, code, still);
+    for (const x of fix) console.log(`  CHANGE: ${x}`); for (const x of think) console.log(`  THINK ABOUT: ${x}`);
+    if (!fix.length) console.log('  Original enough next to your earlier videos.');
+    if (fix.length && !args.includes('--anyway') && !check) { console.log('Stopped before the final render. Fix the CHANGE lines, then run it again.'); process.exitCode = 3; }
+    if (check || process.exitCode) throw 0;
+  }
   if (post) {
     await fs.writeFile(path.join(out, 'cover.jpg'), await cover(pages[0], when(timeline, details.cover.at), details.cover.lines));
-    await fs.writeFile(path.join(out, 'subtitles.srt'), subtitles(timeline));
-    await fs.writeFile(path.join(out, 'post.txt'), postText(details));
+    await fs.writeFile(path.join(out, 'subtitles.srt'), subtitles(timeline, long));
+    const extra = { long, ad: adLabel(video), brand: video.product?.brand ?? video.product?.name ?? '', paid: ['paid', 'gifted'].includes(video.product?.link), sources: video.sources ?? [], chapters: chapterTimes(video, timeline) };
+    checkPost({ ...details, ...extra });
+    await fs.writeFile(path.join(out, 'extra.json'), JSON.stringify(extra)); // the upload adds these to the description
+    await fs.writeFile(path.join(out, 'post.txt'), postText({ ...details, ...extra }));
     console.log(`Done: cover.jpg, subtitles.srt and post.txt in ${out}`);
   } else if (stills) {
-    // Three moments from every beat, side by side.
-    const tmp = await fs.mkdtemp(path.join(out, 'stills-')); let n = 0;
-    for (const b of timeline.beats) for (const p of [0.2, 0.55, 0.92])
-      await fs.writeFile(path.join(tmp, `${String(n++).padStart(3, '0')}.jpg`), await shot(pages[0], b.start + (b.end - b.start) * p));
-    const sheet = path.join(out, 'stills.jpg');
-    const r = spawnSync(bin, ['-y', '-i', path.join(tmp, '%03d.jpg'), '-vf', `scale=360:-1,tile=6x${Math.ceil(n / 6)}`, '-frames:v', '1', sheet]);
-    await fs.rm(tmp, { recursive: true });
-    if (r.status) throw new Error(String(r.stderr).slice(-800));
-    console.log(`Done: ${sheet}`);
+    // Three moments from every beat, side by side. A long video gets one sheet for each chapter.
+    const only = args.find((x) => x.startsWith('--chapter='))?.slice(10), parts = video.chapters ? video.chapters.map((c, i) => [`stills-${i + 1}.jpg`, video.beats.filter((x) => x.chapter === i).map((x) => x.id)]).filter((_, i) => !only || only === String(i + 1)) : [['stills.jpg', video.beats.map((x) => x.id)]];
+    for (const [file, ids] of parts) {
+      const tmp = await fs.mkdtemp(path.join(out, 'stills-')); let n = 0;
+      for (const b of timeline.beats.filter((x) => ids.includes(x.id))) for (const p of [0.2, 0.55, 0.92])
+        await fs.writeFile(path.join(tmp, `${String(n++).padStart(3, '0')}.jpg`), await shot(pages[0], b.start + (b.end - b.start) * p));
+      const sheet = path.join(out, file);
+      const r = spawnSync(bin, ['-y', '-i', path.join(tmp, '%03d.jpg'), '-vf', `scale=${long ? 480 : 360}:-1,tile=6x${Math.ceil(n / 6)}`, '-frames:v', '1', sheet]);
+      await fs.rm(tmp, { recursive: true });
+      if (r.status) throw new Error(String(r.stderr).slice(-800));
+      console.log(`Done: ${sheet}`);
+    }
   } else {
     console.log('2/3 sound');
     const raw = path.join(out, 'mix.wav'), audio = path.join(out, 'audio.wav');
@@ -70,7 +89,8 @@ try {
     await master(bin, raw, audio); await fs.rm(raw);
     console.log('3/3 picture');
     const file = path.join(out, `${name}${draft ? '-draft' : ''}.mp4`);
-    await render(bin, pages, timeline, video.fps ?? 30, audio, file);
+    await renderParts(bin, pages, timeline, video, dir, path.join(root, 'engine'), audio, file);
+    if (!draft) await remember(path.resolve('videos'), name, video);
     console.log(`Done: ${file}`);
   }
-} finally { await close(); }
+} catch (e) { if (e !== 0) throw e; } finally { await close(); }

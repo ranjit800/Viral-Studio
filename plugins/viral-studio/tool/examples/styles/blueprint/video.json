@@ -1,0 +1,12 @@
+{
+  "title": "blueprint",
+  "style": "blueprint",
+  "music": false,
+  "beats": [
+    {
+      "id": "demo",
+      "say": "How a rocket lands itself back on Earth.",
+      "hold": 0.6
+    }
+  ]
+}

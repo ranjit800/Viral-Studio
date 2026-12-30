@@ -1,5 +1,9 @@
 {
   "title": "How noise-cancelling headphones work",
+  "style": "cut",
+  "tone": "bright",
+  "structure": "mystery",
+  "angle": { "text": "The silence is not less sound. It is one sound more.", "from": "claude" },
   "voice": "af_heart",
   "speed": 0.96,
   "beats": [
