@@ -1,4 +1,4 @@
-// node run.mjs <data folder> <ask | make | find | code | youtube> [...]
+// node run.mjs <data folder> <ask | make | bulk | find | code | youtube> [...]
 // Always run this one, from the plugin's own folder. It brings the working copy in the data folder up to date first,
 // so an update of the plugin can never leave an old question screen or renderer behind.
 import fs from 'node:fs/promises';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync, spawn } from 'node:child_process';
 
 const from = path.dirname(fileURLToPath(import.meta.url)), [data, name, ...args] = process.argv.slice(2);
-if (!data || !['ask', 'make', 'find', 'code', 'youtube', 'setup'].includes(name)) { console.error('Usage: node run.mjs <data folder> <ask | make | find | code | youtube | setup> [...]'); process.exit(1); }
+if (!data || !['ask', 'make', 'bulk', 'find', 'code', 'youtube', 'setup'].includes(name)) { console.error('Usage: node run.mjs <data folder> <ask | make | bulk | find | code | youtube | setup> [...]'); process.exit(1); }
 const to = path.join(path.resolve(data), 'tool'), read = (f) => fs.readFile(f, 'utf8').catch(() => '');
 
 /** Changes whenever any file of the plugin's tool changes, not only its version number. */

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sceneCode } from './plan.mjs';
+import { MOTIONS, APART } from './motions.mjs';
 
 export const STRUCTURES = {
   mystery: 'Open on something that makes no sense, then uncover the answer step by step',
@@ -66,7 +67,7 @@ async function past(videos) {
   }
   return [...known.values()].sort((a, b) => a.made.localeCompare(b.made));
 }
-const entry = (name, v, made) => ({ name, made, kind: v.kind ?? 'explainer', title: v.title, format: v.format ?? 'short', style: v.style ?? 'cut', tone: v.tone ?? null, structure: v.structure ?? null, angle: v.angle ?? null, text: spoken(v) });
+const entry = (name, v, made) => ({ name, made, kind: v.kind ?? 'explainer', title: v.title, format: v.format ?? 'short', style: v.style ?? 'cut', tone: v.tone ?? null, ...(v.motion && { motion: v.motion, music: v.music }), structure: v.structure ?? null, angle: v.angle ?? null, text: spoken(v) });
 
 export async function remember(videos, name, video) {
   const all = await past(videos), old = all.find((v) => v.name === name), next = entry(name, video, old?.made ?? new Date().toISOString());
@@ -97,11 +98,15 @@ export async function compare(videos, name, video, code, still = []) {
     if (video.language && video.language !== 'en') think.push('The claim check knows only a few Hindi and Bengali words. Read every sentence against "product.facts" yourself.');
   }
   if (/\b(as an?|i am an?|im an?|speaking as an?) ((\w+ ){0,2})(doctor|lawyer|expert|economist|historian|scientist|professor|analyst|advisor|adviser|therapist|engineer|journalist|officer|soldier|diplomat)\b/i.test(text.replace(/[’']/g, '')) || EXPERT_IN.test(text)) fix.push('The voice claims to be a human expert. YouTube names this for health, law, money and politics. Quote a real, named source instead.');
-  // Against earlier videos
-  if (last && last.structure && last.structure === now.structure && last.style === now.style) fix.push(`Same story shape (${now.structure}) and same style (${now.style}) as the last video, "${last.title}". Change one of them.`);
-  else if (last && last.structure && last.structure === now.structure) think.push(`Same story shape (${now.structure}) as the last video. Would another one suit the topic better?`);
-  if (last && last.style === now.style && (last.tone ?? 'first') === (now.tone ?? 'first')) fix.push(`Same look (${now.style}, ${now.tone ?? 'first tone'}) as the last video. Set another "tone", or another style if the topic allows.`);
-  if (before.slice(-5).filter((v) => v.style === now.style).length >= 4) think.push(`${now.style} was used in most of the last five videos. Consider another style.`);
+  // Against earlier videos. Two ads that move in different ways don't look alike, although both are "studio".
+  const ads = before.filter((v) => v.motion), moved = now.motion && last?.motion !== now.motion;
+  if (video.motion && !MOTIONS[video.motion]) fix.push(`There is no motion "${video.motion}". Use ${Object.keys(MOTIONS).join(', ')}.`);
+  if (now.motion && ads.slice(-(APART - 1)).some((v) => v.motion === now.motion)) fix.push(`The motion "${now.motion}" was used in one of the last ${APART - 1} ads. Choose one of: ${Object.keys(MOTIONS).filter((m) => !ads.slice(-(APART - 1)).some((v) => v.motion === m)).join(', ')}.`);
+  if (now.motion && ads.at(-1)?.music === now.music) think.push(`The last ad had the same music (${now.music}).`);
+  if (last && last.structure && last.structure === now.structure && last.style === now.style && !moved) fix.push(`Same story shape (${now.structure}) and same style (${now.style}) as the last video, "${last.title}". Change one of them.`);
+  else if (last && last.structure && last.structure === now.structure && !now.motion) think.push(`Same story shape (${now.structure}) as the last video. Would another one suit the topic better?`);
+  if (last && last.style === now.style && (last.tone ?? 'first') === (now.tone ?? 'first') && !moved) fix.push(`Same look (${now.style}, ${now.tone ?? 'first tone'}) as the last video. Set another "tone", or another style if the topic allows.`);
+  if (before.slice(-5).filter((v) => v.style === now.style).length >= 4 && !now.motion) think.push(`${now.style} was used in most of the last five videos. Consider another style.`);
   const open = w.slice(0, 3).join(' '), mine = groups(w, 6), mineCode = lines(code);
   for (const v of before) {
     const o = words(v.text);

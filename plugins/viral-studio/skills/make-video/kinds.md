@@ -120,3 +120,47 @@ M.smear(c, 900 * ease.in(clamp((t - dur + 0.2) / 0.2)));                   // wh
 - For a floor, `S.sweep` with `S.touch`. For water, `S.water`. For a window or leaves in the sunlight, `S.shade`. For texture, `S.cream` with `stroke` or `spread`.
 - Look at the result at full size: is every word whole, is the label free, is nothing over the ad label?
 - 3D takes longer to draw: about one minute for every two or three seconds of video.
+
+### Every product moves in its own way
+Set `motion` in `video.json`. Choose it for the product, and never one of the last three: `--check` stops if it was. `bulk --motions` prints this list and what was used last.
+
+| `motion` | What it does | Suits |
+|---|---|---|
+| `slam` | Flat colour, giant letters, whip cuts, things flying at the lens | Snacks, energy drinks, sport |
+| `splash` | Drops into water, the camera swims around it | Face wash, shampoo, drinks, sunscreen |
+| `float` | Weightless and slow in soft light, no cuts | Creams, serums, baby care, tea |
+| `spotlight` | A dark room and one beam of light | Perfume, watches, chocolate, gifts |
+| `stage` | Blocks and arches in hard sun, the camera cranes between them | Coffee, spices, honey, home things |
+| `tiles` | A wall of tiles that flip and grow, many packs at once | Juice, sweets, flavours, groceries |
+| `sticker` | Stop motion on paper, tape bands, torn pages | Soap, stationery, toys, young brands |
+| `carousel` | A ring of packs that turns | Shoes, gadgets, bottles, sets |
+
+The quick way draws the whole ad, with its colours taken from the photo of the pack:
+```js
+import { ad } from '/engine/ads.js';
+export const { preload, scenes } = ad({ photo: 'front.jpg', bits: ['leaf'], lines: { open: ['Oily skin?'], neem: ['Neem', 'named on the pack'], end: ['Sample Face Wash', 'for oily skin'] } });
+```
+- The first beat is the opening, the last is the pack shot, those between are the points. Three to seven beats. `lines` has the large words (under 23 letters) and the smaller ones for each beat id. Without a voice, a `count` of 5, 6, 6, 8 works well.
+- `bits` fly around the pack: `leaf`, `petal`, `slice` (blood orange), `citrus`, `bean`, `berry`, `ice`, `pearl`, `ring`, `cube`, `crumb`. Only what the pack names, or plain shapes such as `pearl`, `ring` and `cube`. `bitColors` changes their colours.
+- `shape: { square: 5, depth: 0.4 }` for a box. `flat: true` for things that are no pack, such as a shoe or a watch. `cut` passes options to `cutout`, and `whole: true` skips it.
+- `colors: { main, accent }` wins over the colours found in the photo. Use the brand's own if they gave them.
+- Use this for bulk and for quick ads. For one important ad, draw the scenes yourself as shown above, in the spirit of its `motion`. `colours(img)` from `/engine/colour.js` gives the same colours.
+
+### Many products in one go
+Use this when the person has several products, one ad for each. Each needs a real photo, the facts on its pack and how they are connected to it. Ask for anything missing in one message, not product by product. Look at every photo first; run `find sharpen` on small ones.
+
+1. Write `videos/bulk.json`. Choose `motion` for each product from the table, or leave it out and the one used longest ago is taken. Neighbours always differ.
+```json
+{ "watermark": { "text": "@handle", "corner": "left" },
+  "products": [{ "id": "sample-soap", "name": "Sample Soap", "brand": "Sample", "link": "paid", "photo": "photos/soap.jpg", "motion": "sticker",
+    "view": "A soap box should say what is in it, and this one does.", "viewFrom": "claude", "facts": [{ "text": "With neem and tulsi, 100 g", "from": "pack" }],
+    "bits": ["leaf"], "shape": { "square": 6, "depth": 0.35 },
+    "lines": [{ "show": ["Read the box"] }, { "show": ["Neem and tulsi", "named on the box"] }, { "show": ["100 g", "one bar"] }, { "show": ["Sample Soap", "with neem and tulsi"] }],
+    "post": { "youtube": { "titles": ["..."], "description": "...", "hashtags": ["soap"], "tags": ["soap"] }, "instagram": { "caption": "...", "hashtags": ["soap"] }, "tiktok": { "caption": "...", "hashtags": ["soap"] } } }] }
+```
+   For a voice, add `"voice": "af_heart"` to the product and `"say"` to each of its lines. `structure`, `music`, `language`, `colors`, `flat`, `cut` and `bitColors` are optional.
+2. Write the words of every ad from nothing. Different openings, different points. Show all the scripts in one table and wait for one yes.
+3. Run `bulk`. It writes one folder for each product, checks them all and makes stills. Open **every** `out/stills.jpg`: is the pack cut out cleanly, is each word true and whole?
+4. Run `bulk --render` in the background. It takes 3 to 8 minutes for each ad, prints where it is, goes on if one fails, and skips finished ones when run again.
+- Say it plainly when it matters: ads for clients are fine in bulk, but one channel that posts dozens of short ads can look mass-produced to YouTube, however different they look.
+

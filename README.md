@@ -34,6 +34,10 @@ Nine animation styles, each shown as a moving preview on the question screen, or
 
 A product video can have music only, a voice with music, or a voice only. Pick one of six free tracks, which you can hear on the question screen, or add your own music file. The six tracks are made by the code, so there is no licence and no credit to give.
 
+Every product ad gets its own colours, taken from the photo of the pack, and one of eight ways to move: whip cuts, water splash, floating, dark spotlight, little stage, flipping tiles, paper stickers or a turning ring. An ad never moves like one of the three before it.
+
+**Many products at once:** put one photo of each product in a folder and say *"Make ads for all products in this folder using my Viral Studio"*, with what each pack says. Claude writes one ad for each, shows you all the scripts together, then renders them one after another.
+
 Three languages, with 20 voices: English (12), Hindi (4) and Bengali (4). The voice, captions, cover and post text all use the language you pick.
 
 There is no fee per video. It runs on your own computer, and Claude's work uses your normal Claude plan.

@@ -22,14 +22,22 @@ export function room(name, { wall = '#777', boxes }) {
 }
 export const ROOM = { wall: '#4a443e', boxes: [[-17, 6, 7, 5, 28, 8], [18, 4, 3, 2.4, 28, 8], [0, 24, 2, 22, 8, 4]] };
 
-/** The pack as a solid. img: a cut-out photo from straight in front, with a clear background. depth: how thick it is, in parts of its width. square: 2 is an oval from above, 5 nearly a box. */
-export function pack(img, { depth = 0.42, square = 2.7, gloss = 0.9, rows = 220, sides = 96 } = {}) {
+/** Clearer edges on the label: more contrast between each letter and what is around it. It changes no shapes. */
+function crispen(x, w, h, k) {
+  const soft = new OffscreenCanvas(w, h), y = soft.getContext('2d', { willReadFrequently: true }); y.filter = `blur(${Math.max(1.2, h / 620)}px)`; y.drawImage(x.canvas, 0, 0); const a = x.getImageData(0, 0, w, h), b = y.getImageData(0, 0, w, h).data, d = a.data;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 250 || b[i + 3] < 250) continue; for (let c = 0; c < 3; c++) d[i + c] += clamp((d[i + c] - b[i + c]) * k, -46, 46); } x.putImageData(a, 0, 0);
+}
+/** Where the pack shines: at its sides, and only a little over the label, so that every word stays readable. */
+function shineMap(over) { const k = new OffscreenCanvas(256, 4), x = k.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 0), v = (n) => { const q = Math.round(n * 255); return `rgb(${q} ${q} ${q})`; }; for (const [at, n] of [[0, 1], [0.1, 1], [0.2, over], [0.8, over], [0.9, 1], [1, 1]]) g.addColorStop(at, v(n)); x.fillStyle = g; x.fillRect(0, 0, 256, 4); return new X.CanvasTexture(k); }
+
+/** The pack as a solid. img: a cut-out photo from straight in front, with a clear background. depth: how thick it is, in parts of its width. square: a number, 2 is an oval from above, 5 nearly a box. glare: how much the lights may cover the label, 0 to 1. crisp: how much its edges are sharpened, 0 for a large, clear photo. */
+export function pack(img, { depth = 0.42, square = 2.7, gloss = 0.9, glare = 0.12, crisp = 0.9, rows = 220, sides = 96 } = {}) {
   const w = img.width, h = img.height, k = new OffscreenCanvas(w, h), x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const a = x.getImageData(0, 0, w, h).data, L = [], R = [], s = 10 / h;
   for (let j = 0; j < h; j++) { let l = -1, r = -1; for (let i = 0; i < w; i++) if (a[(j * w + i) * 4 + 3] > 128) { if (l < 0) l = i; r = i; } L.push(l); R.push(r); }
   const first = L.findIndex((v) => v >= 0), last = L.findLastIndex((v) => v >= 0), at = (A, y) => { let n = 0, t = 0; for (let d = -5; d <= 5; d++) { const v = A[Math.round(clamp(y + d, first, last))]; n++; t += v; } return t / n; };
   // Under the clear edge the photo's own edge colour goes on, so no pale rim shows.
-  const tex = new OffscreenCanvas(w, h), q = tex.getContext('2d'); for (const d of [24, 12, 6, 3]) for (let i = 0; i < 12; i++) q.drawImage(img, Math.cos(i * 0.5236) * d, Math.sin(i * 0.5236) * d); q.drawImage(img, 0, 0);
+  const tex = new OffscreenCanvas(w, h), q = tex.getContext('2d'); for (const d of [24, 12, 6, 3]) for (let i = 0; i < 12; i++) q.drawImage(img, Math.cos(i * 0.5236) * d, Math.sin(i * 0.5236) * d); q.drawImage(img, 0, 0); if (crisp) crispen(q, w, h, crisp);
   const pos = [], uv = [], idx = [], wide = Math.max(...R.map((r, j) => r - L[j])), sup = (v) => Math.sign(v) * Math.abs(v) ** (2 / square);
   for (let j = 0; j <= rows; j++) {
     const v = (1 - Math.cos((j / rows) * Math.PI)) / 2, y = first + v * (last - first), end = j === 0 || j === rows, l = at(L, y), r = at(R, y), half = end ? 0.001 : ((r - l) / 2), mid = (l + r) / 2, body = half / (wide / 2), d = end ? 0.0001 : (wide / 2) * depth * Math.sqrt(Math.max(0, 1 - (1 - body) ** 2)) * Math.min(1, body * 1.02);
@@ -45,7 +53,7 @@ export function pack(img, { depth = 0.42, square = 2.7, gloss = 0.9, rows = 220,
   const N = g.attributes.normal; for (let j = 0; j <= rows; j++) { const p = j * n, e = p + sides, v = new X.Vector3(N.getX(p) + N.getX(e), N.getY(p) + N.getY(e), N.getZ(p) + N.getZ(e)).normalize(); N.setXYZ(p, v.x, v.y, v.z); N.setXYZ(e, v.x, v.y, v.z); }
   for (let i = 0; i <= sides; i++) { N.setXYZ(i, 0, 1, 0); N.setXYZ(rows * n + i, 0, -1, 0); }
   const map = new X.CanvasTexture(tex); map.colorSpace = X.SRGBColorSpace; map.anisotropy = 8; map.generateMipmaps = true; map.minFilter = X.LinearMipmapLinearFilter;
-  const m = new X.Mesh(g, new X.MeshPhysicalMaterial({ map, roughness: 0.55, clearcoat: gloss, clearcoatRoughness: 0.08, envMapIntensity: 0.62 })); m.castShadow = true; m.receiveShadow = false;
+  const m = new X.Mesh(g, new X.MeshPhysicalMaterial({ map, roughness: 0.75, specularIntensity: 0.35, clearcoat: gloss, clearcoatMap: shineMap(glare), clearcoatRoughness: 0.08, envMapIntensity: 0.62, emissive: '#fff', emissiveMap: map, emissiveIntensity: 0.2 })); m.castShadow = true; m.receiveShadow = false;
   const out = new X.Group(); out.add(m); out.userData.body = m; return out;
 }
 
@@ -76,6 +84,35 @@ export function citrus({ r = 1.8, skin = '#f27a12' } = {}) {
 export function leaf({ size = 2.4, tint = '#3f8f2c' } = {}) {
   const g = new X.PlaneGeometry(1, 1, 24, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5, v = P.getY(i) * 2, w = 0.3 * Math.sin(Math.PI * Math.min(1, u) ** 0.8) * (1 - u * 0.25); P.setXYZ(i, (u - 0.5) * size, v * w * size, size * (0.16 * Math.abs(v) * w * 2 - 0.5 * (u - 0.5) ** 2 + 0.012 * Math.sin(u * 34 - Math.abs(v) * 5))); }
   g.computeVertexNormals(); const m = new X.Mesh(g, new X.MeshPhysicalMaterial({ color: tint, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.4, side: X.DoubleSide })); m.castShadow = true; const o = new X.Group(); o.add(m); return o;
+}
+
+const solid = (g, o) => { const m = new X.Mesh(g, new X.MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.3, ...o })); m.castShadow = true; const q = new X.Group(); q.add(m); return q; };
+/** Puts something in a group of its own, so that both can be scaled. */
+export const group = (...o) => { const g = new X.Group(); g.add(...o); return g; };
+/** Small things to fly around a pack. Only use what the pack names, or plain shapes. kind: leaf, petal, slice, citrus, bean, berry, ice, pearl, ring, cube, crumb. */
+export function bit(kind, { color: tint = '#ffffff', size = 1 } = {}) {
+  const make = {
+    leaf: () => leaf({ size: 2.6, tint: '#3f8f2c' }), slice: () => slice({ r: 1.4 }), citrus: () => citrus({ r: 1.2 }),
+    petal: () => { const g = new X.PlaneGeometry(1, 1, 24, 16), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5, v = P.getY(i) * 2, w = 0.62 * Math.sin(Math.PI * Math.min(1, 0.06 + u * 0.94) ** 1.5) ** 0.6; P.setXYZ(i, (u - 0.5) * 2, v * w * 1.25, 0.55 * v * v * w + 0.7 * (u - 0.5) ** 2); } g.computeVertexNormals(); return solid(g, { color: tint, roughness: 0.6, clearcoat: 0.1, side: X.DoubleSide }); },
+    bean: () => { const g = new X.SphereGeometry(0.8, 40, 28), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); P.setXYZ(i, x * 1.25, y * 0.8, z * (0.62 - (z > 0 ? 0.3 * Math.exp(-((y / 0.1) ** 2)) : 0))); } g.computeVertexNormals(); return solid(g, { color: tint, roughness: 0.45 }); },
+    berry: () => solid(new X.SphereGeometry(0.85, 40, 28), { color: tint, roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.15 }),
+    ice: () => { const g = new X.BoxGeometry(1.7, 1.7, 1.7, 10, 10, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = new X.Vector3(P.getX(i), P.getY(i), P.getZ(i)), n = v.clone().normalize().multiplyScalar(1.12); v.lerp(n, 0.32).multiplyScalar(0.96 + 0.08 * fbm(v.x * 1.4 + 3, v.y * 1.4 + v.z, 2)); P.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return solid(g, { color: '#eefaff', transparent: true, opacity: 0.5, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8 }); },
+    pearl: () => solid(new X.SphereGeometry(0.75, 40, 28), { color: tint, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    ring: () => solid(new X.TorusGeometry(0.85, 0.24, 24, 64), { color: tint, roughness: 0.2, clearcoat: 0.9 }),
+    cube: () => solid(new X.BoxGeometry(1.25, 1.25, 1.25), { color: tint, roughness: 0.3 }),
+    crumb: () => { const g = new X.IcosahedronGeometry(0.8, 3), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = new X.Vector3(P.getX(i), P.getY(i), P.getZ(i)); v.multiplyScalar(0.7 + 0.6 * fbm(v.x * 1.7 + 9, v.y * 1.7 + v.z * 1.3 + 4, 3)); P.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return solid(g, { color: tint, roughness: 0.85, clearcoat: 0 }); },
+  }[kind]; if (!make) throw new Error(`There is no "${kind}". Use leaf, petal, slice, citrus, bean, berry, ice, pearl, ring, cube or crumb.`);
+  const o = new X.Group(), m = make(); m.scale.multiplyScalar(size); o.add(m); return o;
+}
+/** A plain block for a stage: 'box' [w, h, d], 'disc' [r, h] or 'arch' [w, h, d]. It stands on y = 0. */
+export function block(kind, size, tint) {
+  let g; if (kind === 'disc') { g = new X.CylinderGeometry(size[0], size[0], size[1], 96); g.translate(0, size[1] / 2, 0); } else if (kind === 'arch') { const [w, h, d] = size, s = new X.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(-r, h - r); s.absarc(0, h - r, r, Math.PI, 0, true); s.lineTo(r, 0); s.closePath(); g = new X.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 48 }); g.translate(0, 0, -d / 2); } else { g = new X.BoxGeometry(...size); g.translate(0, size[1] / 2, 0); }
+  const m = new X.Mesh(g, new X.MeshStandardMaterial({ color: tint, roughness: 0.9, envMapIntensity: 0.5 })); m.castShadow = m.receiveShadow = true; const o = new X.Group(); o.add(m); return o;
+}
+/** For a product that is no pack, such as a shoe or a watch: the photo as a thin standing card, 10 high or 9 wide. Turn it only a little. */
+export function card(img) {
+  const k = new OffscreenCanvas(img.width, img.height); k.getContext('2d').drawImage(img, 0, 0); const map = new X.CanvasTexture(k); map.colorSpace = X.SRGBColorSpace; map.anisotropy = 8; const s = Math.min(10 / img.height, 8.4 / img.width), g = new X.PlaneGeometry(img.width * s, img.height * s); g.translate(0, (img.height * s) / 2, 0);
+  const m = new X.Mesh(g, new X.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.35, side: X.DoubleSide, toneMapped: false })); m.castShadow = true; m.customDepthMaterial = new X.MeshDepthMaterial({ depthPacking: X.RGBADepthPacking, map, alphaTest: 0.35 }); const o = new X.Group(); o.add(m); o.userData.flat = true; return o;
 }
 
 /** Shiny drops of water or cream. list: [[x, y, z, size]] */

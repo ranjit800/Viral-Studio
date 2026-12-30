@@ -122,6 +122,10 @@ For an ad that looks like a commercial, pick the **3D studio** style and **Music
 
 If it is an ad, a label stays on the video and in the post text. Rules differ between countries and brands, so check yours before you post.
 
+**Many products at once.** Put one photo of each product in a folder inside `my-videos`, such as `photos`. Then say: *"Make ads for all products in the photos folder using my Viral Studio"*, and paste what each pack says. You see all the scripts first. Each ad gets its own colours and its own motion. It takes about 3 to 8 minutes for each ad, so ten products can take an hour. The computer must stay on, and if it stops, say "continue my ads".
+
+Best photo: straight from the front, sharp, at least 1500 pixels tall, on a plain background.
+
 ### "Stopped before the final render"
 
 The new video is too close to an earlier one. Claude reads what has to change and fixes it. Your own opinion on the question screen helps the most. This check lowers the risk of videos that look mass-produced, but only YouTube decides what it pays for.

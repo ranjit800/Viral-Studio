@@ -1,6 +1,7 @@
 // Moves for product ads: things that slam, spring, whip and fly past the lens. All drawn from the time alone.
 // k is how far a move has come. Most of them take a time in seconds, so that they can swing past the end and settle.
 import { W, H, clamp, lerp, ease, font } from './kit.js';
+const cut = new Intl.Segmenter('hi', { granularity: 'grapheme' }), letters = (t) => [...cut.segment(t)].map((x) => x.segment); // keeps Hindi and Bengali letters whole
 
 /** 0 to 1 with a swing past the end. t: seconds since it began. */
 export const spring = (t, { speed = 9, wobble = 0.42 } = {}) => (t <= 0 ? 0 : 1 - Math.exp(-t * speed * wobble) * (Math.cos(t * speed) + wobble * Math.sin(t * speed)));
@@ -19,7 +20,7 @@ export function field(c, color, { t = 0, light = 'rgb(255 255 255 / .34)', dark 
 /** Huge letters behind the product. They come up one by one. w: how wide the word may be, tall: stretch it upwards. */
 export function huge(c, text, y, t, { w = 1000, max = 520, tall = 1, color = '#fff', x = W / 2, step = 0.035, from = 'below', line = 0, alpha = 1 } = {}) {
   if (t <= 0) return; c.save(); let size = max; do c.font = font(size--); while (c.measureText(text).width > w && size > 40); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; const m = c.measureText(text), hgt = m.actualBoundingBoxAscent * tall; let px = x - m.width / 2; c.lineJoin = 'round'; c.globalAlpha *= alpha;
-  [...text].forEach((ch, i) => { const k = spring(t - i * step, { speed: 13, wobble: 0.5 }), cw = c.measureText(ch).width, off = from === 'below' ? (1 - k) * hgt * 1.15 : from === 'above' ? (k - 1) * hgt * 1.15 : 0; if (t > i * step) { c.save(); if (from !== 'pop') { c.beginPath(); c.rect(px - 30, y - hgt * 0.62, cw + 60, hgt * 1.24); c.clip(); } c.translate(px + cw / 2, y + hgt / 2 + off); c.scale(from === 'pop' ? k : 1, tall * (from === 'pop' ? k : 1)); if (line) { c.strokeStyle = color; c.lineWidth = line; c.strokeText(ch, -cw / 2, 0); } else { c.fillStyle = color; c.fillText(ch, -cw / 2, 0); } c.restore(); } px += cw; });
+  letters(text).forEach((ch, i) => { const k = spring(t - i * step, { speed: 13, wobble: 0.5 }), cw = c.measureText(ch).width, off = from === 'below' ? (1 - k) * (hgt * 1.15 + m.actualBoundingBoxDescent * tall) : from === 'above' ? (k - 1) * hgt * 1.15 : 0; if (t > i * step) { c.save(); if (from !== 'pop') { c.beginPath(); c.rect(px - 30, y - hgt * 0.62, cw + 60, hgt * 1.12 + Math.max(hgt * 0.12, m.actualBoundingBoxDescent * tall + 6)); c.clip(); } c.translate(px + cw / 2, y + hgt / 2 + off); c.scale(from === 'pop' ? k : 1, tall * (from === 'pop' ? k : 1)); if (line) { c.strokeStyle = color; c.lineWidth = line; c.strokeText(ch, -cw / 2, 0); } else { c.fillStyle = color; c.fillText(ch, -cw / 2, 0); } c.restore(); } px += cw; });
   c.restore(); return { size, height: hgt };
 }
 /** Short words that change on the beat. list: [[second, 'WORD'], ...]. The old one is thrown up, the new one comes from below. */

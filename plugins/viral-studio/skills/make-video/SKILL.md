@@ -22,6 +22,7 @@ A new video starts with the question screen, not with questions in the chat. Aft
 - It waits for the person, up to 30 minutes, so run it in the background and continue when it finishes. If you can't, run it in the foreground with the longest timeout you have.
 - It prints a link. Give the person that link in case the browser didn't open.
 - It prints `ANSWERS` and the answers, and saves them in `videos/answers.json`. It remembers voice, logo, colours and music for next time.
+- If they name several products at once, skip the screen and follow "Many products in one go" in `kinds.md`.
 - If their message already gives the topic and other choices and they want no questions, skip the screen, ask only for their view in one line, and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
 - If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
@@ -128,6 +129,7 @@ Commands, run from the folder that holds `videos/`:
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" code <name>` runs the snippets of a lesson
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name>`, which takes a few minutes for a Short
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name> --post`
+- `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" bulk` makes one ad for each product in `videos/bulk.json`, then `bulk --render`. See "Many products in one go" in `kinds.md`
 
 Results are in `videos/<name>/out/`.
 
@@ -151,6 +153,7 @@ Results are in `videos/<name>/out/`.
 
 ## Script file
 - `kind`: `explainer` (the default), `lesson` or `product`. `angle`: `{ "text", "from" }`. `structure`, `tone` and `sources`: see above.
+- `motion`: only for product ads in `studio`: `slam`, `splash`, `float`, `spotlight`, `stage`, `tiles`, `sticker` or `carousel`. Pick what suits the product. See `kinds.md`.
 - `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`. `studio` has `sunlit`, `fresh`, `night`.
 - `beats[].say` is what the voice says. `hold` adds a pause in seconds.
 - `sfx`: `hum`, `whoosh`, `pop`, `clap`, `boom`, `riser`, `splash`, `tick` or `shine`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic, except in `studio` and without a voice.

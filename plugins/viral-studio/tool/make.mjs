@@ -44,7 +44,7 @@ const { timeline, track } = await buildTimeline(video, { cacheDir: path.join(dir
 console.log(`  ${timeline.duration.toFixed(1)} seconds`);
 const off = video.length ? timeline.duration - video.length : 0;
 if (Math.abs(off) > video.length * 0.1) console.log(`  NOTE: ${Math.abs(off).toFixed(0)} seconds ${off > 0 ? 'over' : 'under'} the ${video.length} asked for. ${off > 0 ? 'Cut' : 'Add'} about ${timeline.q ? `${Math.round(Math.abs(off) / timeline.q)} musical beats` : `${Math.round(Math.abs(off) * 2.8)} words`}.`);
-Object.assign(timeline, { format: video.format, files: video.files, tone: video.tone, captions: video.captions, ad: adLabel(video) }); timeline.style = video.style; timeline.borders = video.borders; timeline.colors = video.colors; timeline.watermark = video.watermark;
+Object.assign(timeline, { format: video.format, files: video.files, tone: video.tone, motion: video.motion, captions: video.captions, ad: adLabel(video) }); timeline.style = video.style; timeline.borders = video.borders; timeline.colors = video.colors; timeline.watermark = video.watermark;
 
 // Pictures and clips the person gave must show up in the video.
 const files = await fs.readdir(path.join(dir, 'assets')).catch(() => []);
