@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { MOTIONS, APART, nextMotion, nextMusic } from './lib/motions.mjs';
 import { beatOf } from './lib/music.mjs';
+import { checkReference } from './lib/reference.mjs';
 import { PRODUCT, history } from './lib/original.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url)), videos = path.resolve('videos'), read = (f) => fs.readFile(f, 'utf8').catch(() => null), MARK = '// Written by bulk. Delete this line to keep your own changes.';
@@ -27,6 +28,7 @@ for (const [i, p] of all.entries()) {
   need(p.lines?.every((l) => (l.show?.[0] ?? '').length <= 22), 'keep the large words under 23 letters'); need(!p.voice || p.lines?.every((l) => l.say), 'has a voice, so every line needs "say"');
   need(!p.motion || MOTIONS[p.motion], `there is no motion "${p.motion}". Use ${Object.keys(MOTIONS).join(', ')}`); need(!p.structure || PRODUCT[p.structure], `there is no structure "${p.structure}"`);
 }
+bad.push(...checkReference(list.reference).bad);
 if (bad.length) stop(`bulk.json needs fixing:\n- ${bad.join('\n- ')}`);
 
 // Give every product its own motion and music. A choice made on an earlier run stays.
@@ -47,7 +49,7 @@ for (const { p, motion, music } of plan) {
   const slow = beatOf({ music }) > 0.6, counts = (l, i) => l.count ?? (slow ? (i === 0 ? 4 : i === last ? 6 : 5) : i === 0 ? 5 : i === last ? 8 : 6);
   const video = {
     title: p.title ?? `${p.name} ad`, kind: 'product', style: 'studio', tone: 'fresh', motion, language: p.language ?? list.language ?? 'en', voice: p.voice ?? 'none', music, drop: names[1], captions: false, structure: p.structure ?? 'demo',
-    angle: { text: p.view, from: p.viewFrom ?? 'claude' }, product: { name: p.name, brand: p.brand, link: p.link, facts: p.facts, ...(p.used && { used: p.used }) }, ...((p.watermark ?? list.watermark) && { watermark: p.watermark ?? list.watermark }), media: [`assets/${photo}`],
+    angle: { text: p.view, from: p.viewFrom ?? 'claude' }, product: { name: p.name, brand: p.brand, link: p.link, facts: p.facts, ...(p.used && { used: p.used }) }, ...((p.watermark ?? list.watermark) && { watermark: p.watermark ?? list.watermark }), media: [`assets/${photo}`], ...(list.reference && { reference: list.reference }),
     beats: p.lines.map((l, i) => ({ id: names[i], ...(p.voice ? { say: l.say } : { count: counts(l, i) }), show: l.show, sfx: i === 0 ? (motion === 'splash' && !p.voice ? [{ at: `${names[0]}:${counts(l, i) * 0.6}`, type: 'splash', gain: 0.35 }] : []) : [...(i === 1 ? [{ at: names[1], type: 'boom', gain: 0.3 }] : []), ...(M.cut && !(motion === 'splash' && i > 1) ? [{ at: names[i], type: motion === 'splash' ? 'whoosh' : M.cut, gain: M.cut === 'tick' ? 0.3 : 0.16 }] : [])] })),
   };
   await put(path.join(dir, 'video.json'), JSON.stringify(video, null, 2));

@@ -2,7 +2,7 @@
 
 A Claude Code plugin that turns a topic, a lesson or a product into a narrated video: a tall Short for YouTube Shorts, Instagram Reels and TikTok, or a wide video of 5 to 10 minutes for YouTube.
 
-You say **"Create a video using my Viral Studio"**. A question screen opens in your browser and asks what kind of video you want, the topic, your own view, animation style, your own pictures or clips, length, language, voice, logo, colours and music. Claude writes the script, shows it to you, then makes:
+You say **"Create a video using my Viral Studio"**. A question screen opens in your browser and asks what kind of video you want, the topic, your own view, animation style, a YouTube video you like, your own pictures or clips, length, language, voice, logo, colours and music. Claude writes the script, shows it to you, then makes:
 
 - the video, 1080 x 1920 or 1920 x 1080, with voice, captions, animation and music
 - a cover image and subtitles

@@ -26,13 +26,14 @@ A new video starts with the question screen, not with questions in the chat. Aft
 - If their message already gives the topic and other choices and they want no questions, skip the screen, ask only for their view in one line, and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
 - A person can also pick "Many products" on the normal screen. Then `kind` is `bulk`.
-- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
+- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; a YouTube video they like, if any, and what they like about it; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
 
 Using the answers:
 - `kind` goes in as it is. For `lesson` and `product`, read `${CLAUDE_PLUGIN_ROOT}/skills/make-video/kinds.md` before you write.
 - `angle` is the person's own view, and the video is built around it. Correct their spelling, translate Hinglish, and keep their meaning. If it is empty, ask once in the chat: what do they think, or what have they seen themselves? If they have none, suggest three views and let them pick one. Put it in `angle` with `"from": "person"` if they gave or picked it, or `"claude"` if they left it to you. If the facts say their view is wrong, tell them, and offer the closest view that is true.
 - `format` goes in as it is. For `long`, see "Long videos".
 - `style` goes in as it is. If it is `auto`, or missing from pasted answers, pick the style from the table below and say which one when you show the script. If they picked one that doesn't suit the topic, use it anyway.
+- `reference` is a YouTube video they like, or null. Watch it before you write the script. See "A reference video".
 - `media` lists their own pictures and clips, with a note on what each shows. See "Their own pictures and clips".
 - `length`, `language`, `voice` and `music` go into `video.json` as they are. See "Languages". `voice: "none"` means music only: see "Music only". If `music` is a file, copy it from `videos/<file>` to `videos/<name>/assets/` and use that path.
 - `watermark` goes in as it is. For an image, copy `videos/assets/logo.*` to the same path inside the video's own folder.
@@ -104,6 +105,31 @@ The style sets the look, not the content. A map works in every style, and so do 
 - A clip plays without its own sound, from its first 20 seconds.
 - For pasted answers, the files are attached to the message. If they are missing, ask for them.
 
+## A reference video
+`reference` has `link`, `title`, `like` (`look`, `pace`, `motion`, `story`) and `note`, in their own words. It is there for ideas. It guides only what is in `like` and `note`.
+
+**Watch it in a browser you can take screenshots of**: the Claude app's built-in browser, or else Claude in Chrome. Look for the tools with a tool search for "browser screenshot" before you decide that you have none.
+1. Open `link` in a new tab. Decline optional cookies. If an ad plays, wait for it. Never sign in, and never go around an age or region limit.
+2. Pause the video, move it to a moment and take a screenshot. With a script tool: `const v = [...document.querySelectorAll('video')].sort((a, b) => b.videoWidth - a.videoWidth)[0]; v.pause(); v.currentTime = 3; await new Promise((r) => setTimeout(r, 900)); [v.currentTime, v.duration]`. Without one, use the player's own keys. Check that the screenshot shows the video itself, not a spinner, an ad or a black box.
+3. For a Short, look about once a second. For a long video, look at the first 30 seconds closely, then at about ten moments across the rest. Where something moves, take two or three close together, such as 3.0, 3.2 and 3.4, to see how it moves.
+4. Close the tab. Never download the video, save its frames or sound, or use a tool that does.
+
+**If you can't see it** (no such browser, private, removed, limited, or black screenshots), say so in one plain sentence, with the reason. **Never guess** its style from the title, the thumbnail, the channel or what you remember. Ask once for 4 to 8 screenshots or a screen recording in the chat, or for a few words on what they like. If they have none, go on without it.
+
+Then write down what you saw, as `reference` in `video.json`, or once at the top of `bulk.json`:
+```json
+"reference": { "link": "https://www.youtube.com/shorts/...", "seen": "browser",
+  "moments": ["0:01 empty orange stage, soft glow in the middle", "0:02 the can drops in from the top", "..."],
+  "pace": "a new picture about every 1.2 seconds, one long hold at the end", "motion": "things drop in and settle with a small bounce",
+  "different": ["the pack rises out of water instead of dropping", "our own colours, taken from the pack"] }
+```
+- `seen` is `browser`, `pictures` (they sent screenshots or a recording), `words` (they only described it) or `no`. The command stops if `moments` or `different` are missing, and prints a NOTE when the video was not viewed. Pass that on.
+- **Take ideas, not the work.** Never use its footage, music, logo, characters, words or script, and never rebuild it shot by shot. If the person asks for an exact copy, say that it can be blocked for copyright and is unlikely to earn, and offer the same feeling with their own story.
+- Facts still come from your own sources, not from the video.
+- You can't hear it. Never describe its music or voice. Choose the music by the pace you saw, and say so.
+- If it doesn't fit the style, motion or music they picked, their own choice wins.
+- When you show the script, say in one or two lines what you took from it and what is different.
+
 ## Steps
 1. **Check the facts** on the web. Put the pages you really opened in `sources`, two or more. They go into the description.
 2. **Write the script** in `videos/<name>/video.json`, with short spoken sentences. Open with the surprise, never a greeting. Prefer "mostly" over a claim that is too strong.
@@ -155,6 +181,7 @@ Results are in `videos/<name>/out/`.
 ## Script file
 - `kind`: `explainer` (the default), `lesson` or `product`. `angle`: `{ "text", "from" }`. `structure`, `tone` and `sources`: see above.
 - `motion`: only for product ads in `studio`: `slam`, `splash`, `float`, `spotlight`, `stage`, `tiles`, `sticker` or `carousel`. Pick what suits the product. See `kinds.md`.
+- `reference`: what you took from a YouTube video the person likes. See "A reference video".
 - `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`. `studio` has `sunlit`, `fresh`, `night`.
 - `beats[].say` is what the voice says. `hold` adds a pause in seconds.
 - `sfx`: `hum`, `whoosh`, `pop`, `clap`, `boom`, `riser`, `splash`, `tick` or `shine`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic, except in `studio` and without a voice.

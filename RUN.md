@@ -99,6 +99,14 @@ To change a video, say so in the same chat, for example "make the ending shorter
 
 You can also start it with `/viral-studio:make-video`.
 
+### A YouTube video you like
+
+One question asks for a YouTube link. It is optional, and works for one video and for many products. Say what you like: the look, the pace, the motion or the order. Claude watches the video for ideas and then makes something of its own. It never copies the footage, music or words.
+
+- To watch it, Claude needs a browser it can see: the built-in browser in the Claude desktop app, or the Claude in Chrome extension. Claude may ask you to allow YouTube there.
+- In a plain terminal or VS Code without that extension, Claude can't watch it and tells you so. Send 4 to 8 screenshots or a screen recording in the chat instead.
+- Claude sees the pictures but can't hear the sound. Say it in your own words if you like the music.
+
 ### Long videos
 
 Choose 5, 8 or 10 minutes on the question screen. The video is wide, for normal YouTube, and has chapters.
@@ -148,6 +156,7 @@ Say **"Connect my YouTube"** and Claude guides you. You need a free Google Cloud
 | "The photo library is busy" | Wait a few minutes. The rest of the video still works |
 | An iPhone photo (HEIC) is refused | Save or send it as JPG first |
 | "The product could not be told apart from its background" | Take the photo again on a wall or paper of another colour |
+| Claude says it can't view the YouTube video | It is private, limited, or there is no browser Claude can see. Send screenshots or a screen recording in the chat |
 | You reached your Claude limit | Wait for it to reset. Your files are saved, so you can continue |
 
 ## 7. Update or remove

@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openInBrowser } from './lib/open.mjs';
+import { youtube, about } from './lib/reference.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url)), videos = path.resolve('videos');
 const key = crypto.randomBytes(16).toString('hex'), WAIT = 30 * 60000;
@@ -70,6 +71,7 @@ async function save({ logo, ...x }) {
     x.watermark.image = `assets/logo.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
     await fs.writeFile(path.join(videos, x.watermark.image), Buffer.from(m[2], 'base64'));
   }
+  if (x.reference) { const v = youtube(x.reference.link); if (!v) throw new Error('The YouTube link of the reference video is not right.'); x.reference = { link: v.link, title: String(x.reference.title ?? '').slice(0, 200), like: (x.reference.like ?? []).filter((l) => ['look', 'pace', 'motion', 'story'].includes(l)), note: String(x.reference.note ?? '').slice(0, 500) }; } else x.reference = null;
   const own = await fs.readdir(path.join(videos, uploads)).catch(() => []);
   if (x.kind === 'bulk') { // paths from the person's folder, ready for bulk.json
     if (!x.products?.length) throw new Error('Add at least one product.'); const here = new Set(ready.flatMap((g) => g.photos.map((p) => p.file)));
@@ -96,6 +98,7 @@ const server = http.createServer(async (req, res) => {
       if (photo && searchParams.get('k') === key && found[photo[1]]) return res.writeHead(200, { 'content-type': { png: 'image/png', webp: 'image/webp' }[path.extname(found[photo[1]]).slice(1).toLowerCase()] ?? 'image/jpeg' }).end(await fs.readFile(found[photo[1]]));
       if (req.headers['x-key'] !== key) return res.writeHead(403).end();
       if (pathname === '/api/last') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ...(await last()), found: ready }));
+      if (pathname === '/api/reference') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(await about(searchParams.get('link') ?? '')));
       if (pathname === '/api/media' && req.method === 'PUT') { const f = await keep(req, searchParams.get('name') ?? ''); return res.end(f); }
       if (pathname !== '/api/answers' || req.method !== 'POST') return res.writeHead(404).end();
       const x = await save(await body(req));

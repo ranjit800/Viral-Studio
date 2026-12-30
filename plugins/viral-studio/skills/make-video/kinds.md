@@ -150,6 +150,7 @@ export const { preload, scenes } = ad({ photo: 'front.jpg', bits: ['leaf'], line
 Use this when the person has several products, one ad for each. Start with the question screen, `ask bulk`, even when there are no photos yet. Its answers have `"kind": "bulk"`:
 - `products`: `name` (brand and product), `link`, `facts`, `view` and `photos`, with paths that go into `bulk.json` as they are. Look at every photo. Use the clearest one from the front as `photo`, and the others to read the facts. Run `find sharpen` on small ones.
 - Empty `facts`: read them from the photos and mark them `"from": "pack"`. What they typed is `"from": "person"`, unless it stands on the pack. If a label can't be read, ask for those products in one message, and go on with the rest.
+- `reference`: one YouTube video for all the ads, or null. Watch it as "A reference video" in the main guide says, and write it once at the top of `bulk.json`. It guides the light, the pace and the number of `lines`, and which motions you prefer. Every ad still gets its own `motion` and the colours of its own pack.
 - `motions`: `auto`, or the only ones you may use. Set `motion` on every product from that list. `music`: `auto` means leave it out, a track name goes on every product, `false` too.
 - `voice`: `none` means leave it out. `colors`, `watermark` and `language` go in as they are. `platforms` and `notes` work as for one video.
 - An empty `view`: write one from the facts, with `"viewFrom": "claude"`. Don't ask for each product.

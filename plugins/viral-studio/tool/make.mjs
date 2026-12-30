@@ -16,6 +16,7 @@ import { openPages, renderParts, master, shot, cover, motion, ffmpegPath, clipFr
 import { checkPost, postText, subtitles } from './lib/post.mjs';
 import { TRACKS, isTrack, isFile } from './lib/music.mjs';
 import { voiceOf } from './lib/voices.mjs';
+import { checkReference } from './lib/reference.mjs';
 
 // Show a short message instead of a wall of library code.
 for (const e of ['uncaughtException', 'unhandledRejection']) process.prependListener(e, (x) => { console.error('Failed:', String(x?.message ?? x).slice(0, 600), x?.cause?.message ?? ''); process.exit(1); });
@@ -27,6 +28,7 @@ if (!name || !/^[\w-]+$/.test(name)) { console.error('Usage: node make.mjs <vide
 
 const dir = path.resolve('videos', name), out = path.join(dir, 'out');
 const video = await loadVideo(dir), long = video.format === 'long', code = await sceneCode(dir);
+const ref = checkReference(video.reference); if (ref.bad.length) throw new Error(`video.json needs fixing:\n- ${ref.bad.join('\n- ')}`); if (ref.note && !post) console.log(`  NOTE: ${ref.note}`);
 await fs.mkdir(out, { recursive: true });
 const mark = video.watermark;
 if (mark && !mark.text === !mark.image) throw new Error('watermark needs either "text" or "image"');
