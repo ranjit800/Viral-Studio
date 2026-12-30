@@ -18,7 +18,7 @@ Three kinds of video:
 
 Before the final render, each video is compared with your earlier ones. If the story, wording, look or drawings are too similar, it stops and says what to change. This lowers the risk that your videos look mass-produced. It can't promise what YouTube decides.
 
-Eight animation styles, each shown as a moving preview on the question screen, or let Claude choose:
+Nine animation styles, each shown as a moving preview on the question screen, or let Claude choose:
 
 | Style | Good for |
 |---|---|
@@ -30,6 +30,9 @@ Eight animation styles, each shown as a moving preview on the question screen, o
 | Neon | AI, apps, the internet, gaming |
 | Comic | Sport, myths, jokes, surprising mistakes |
 | Retro poster | Food, music, films, brands, culture |
+| 3D studio | Product ads: your real pack spins, lands and splashes, with its ingredients flying around it |
+
+A product video can have music only, a voice with music, or a voice only. Pick one of six free tracks, which you can hear on the question screen, or add your own music file. The six tracks are made by the code, so there is no licence and no credit to give.
 
 Three languages, with 20 voices: English (12), Hindi (4) and Bengali (4). The voice, captions, cover and post text all use the language you pick.
 
@@ -56,6 +59,7 @@ On Claude Code 2.1.275 or later, one line installs it:
 
 - Voice and export: Kokoro-82M (Apache 2.0), eSpeak NG for Hindi and Bengali (GPL), Whisper word timing (MIT), playwright-core (Apache 2.0), FFmpeg (GPL)
 - Bengali voice: Piper bn_BD-google-medium, trained on Google OpenSLR 37 (CC BY-SA 4.0) and CMU INDIC. A credit line is added to the post text
+- 3D: three.js (MIT). Making small product photos sharper: Swin2SR (Apache 2.0)
 - Maps: Natural Earth (public domain), NASA relief (public domain), d3-geo and topojson-client (ISC)
 - Pictures: Fluent Emoji (MIT), Tabler Icons (MIT), flag-icons (MIT), and free photos from Wikimedia Commons, with credits added to the post text
 - Fonts: Bricolage Grotesque, Oswald, Space Mono, Baloo 2 and Baloo Da 2 (Open Font License), Special Elite and Permanent Marker (Apache 2.0)

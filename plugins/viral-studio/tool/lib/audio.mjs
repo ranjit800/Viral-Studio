@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { voiceOf } from './voices.mjs';
+import { FS, play, own, beatOf, isTrack, isFile } from './music.mjs';
 import { hindi, bengali, wordWeights, spread } from './indic.mjs';
 
 export const RATE = 24000;
@@ -77,6 +78,7 @@ const weight = (w) => Math.max(2, w.replace(/[^\p{L}\p{M}\p{N}]/gu, '').length) 
 
 /** Speaks every beat and returns the timeline and the voice track. draft = estimated timing, no voice. */
 export async function buildTimeline(video, { cacheDir, draft }) {
+  if (video.voice === 'none') return silentTimeline(video);
   const info = voiceOf(video), voice = { voice: info.id, speed: video.speed ?? 1, info };
   let t = 0.15;
   const beats = [], clips = [];
@@ -104,18 +106,27 @@ export async function buildTimeline(video, { cacheDir, draft }) {
   return { timeline: { duration: t, beats }, track };
 }
 
+/** Without a voice, the music sets the time. Every scene lasts a number of musical beats: "count". */
+function silentTimeline(video) {
+  const q = beatOf(video); let t = 0;
+  const beats = video.beats.map((b) => { if (!(b.count > 0)) throw new Error(`"${b.id}" needs "count", the number of musical beats it lasts, because this video has no voice.`); const beat = { id: b.id, start: t, words: [], end: t + b.count * q }; t = beat.end; return beat; });
+  t += video.outro ?? 1.2; beats.at(-1).end = t;
+  return { timeline: { duration: t, beats, q }, track: new Float32Array(Math.ceil(t * RATE)) };
+}
+
 function add(track, clip, at, gain) {
   const o = Math.round(at * RATE);
   for (let i = 0; i < clip.length && o + i < track.length; i++) if (o + i >= 0) track[o + i] += clip[i] * gain;
 }
 
-/** "hook", "hook.end" or "hook:word" (the moment that word is said), plus an optional offset like "+0.3". */
+/** "hook", "hook.end" or "hook:word" (the moment that word is said; without a voice "hook:3", three musical beats in), plus an optional offset like "+0.3". */
 export function when(timeline, ref) {
   const m = /^([\w-]+)(?:(\.end)|:([^+]+?))?(?:([+-][\d.]+))?$/.exec(ref);
   const beat = m && timeline.beats.find((b) => b.id === m[1]);
   if (!beat) throw new Error(`Unknown time "${ref}"`);
   let t = m[2] ? beat.end : beat.start;
-  if (m[3]) {
+  if (m[3] && timeline.q) { if (!Number.isFinite(Number(m[3]))) throw new Error(`"${ref}": this video has no voice, so use a number of musical beats, such as "${m[1]}:2"`); t += Number(m[3]) * timeline.q; }
+  else if (m[3]) {
     const w = beat.words.find((x) => plain(x.w) === plain(m[3]));
     if (!w) throw new Error(`"${m[3]}" is not said in "${m[1]}"`);
     t = w.start;
@@ -154,7 +165,15 @@ const makers = {
     return a;
   },
 };
-const LENGTH = { whoosh: 0.45, pop: 0.18, clap: 0.2 };
+// Bigger sounds, for product videos.
+Object.assign(makers, {
+  boom(n) { const a = new Float32Array(n); let ph = 0, lp = 0; for (let i = 0; i < n; i++) { const t = i / RATE; ph += (6.2832 * (38 + 90 * Math.exp(-t * 14))) / RATE; lp += 0.2 * (noise() - lp); a[i] = 1.5 * Math.sin(ph) * Math.exp(-t * 3.2) + 0.9 * lp * Math.exp(-t * 16); } return a; },
+  riser(n) { const a = new Float32Array(n); let lp = 0, hp = 0, ph = 0; for (let i = 0; i < n; i++) { const p = i / n, x = noise(); lp += (0.02 + 0.5 * p * p) * (x - lp); hp += 0.02 * (lp - hp); ph += (6.2832 * (180 + 700 * p * p)) / RATE; a[i] = ((lp - hp) * 0.9 + 0.12 * Math.sin(ph)) * p ** 2.2 * Math.min(1, (1 - p) * 40); } return a; },
+  splash(n) { const a = new Float32Array(n); let lp = 0, l2 = 0; const drops = Array.from({ length: 26 }, (_, i) => [0.05 + (((i * 137) % 97) / 97) * 0.8, 500 + ((i * 211) % 89) * 16]); for (let i = 0; i < n; i++) { const t = i / RATE; lp += 0.35 * (noise() - lp); l2 += 0.05 * (lp - l2); a[i] = (lp - l2) * (Math.exp(-t * 7) * Math.min(1, t * 90)) * 0.9 + 0.5 * Math.sin(6.2832 * (70 - 30 * t) * t) * Math.exp(-t * 9); for (const [at, f] of drops) { const u = t - at; if (u > 0 && u < 0.09) a[i] += 0.1 * Math.sin(6.2832 * (f + f * 5 * u) * u) * Math.exp(-u * 55); } } return a; },
+  tick(n) { const a = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / RATE; a[i] = (Math.sin(6.2832 * 2100 * t) + 0.5 * Math.sin(6.2832 * 3400 * t)) * Math.exp(-t * 90) * 0.6; } return a; },
+  shine(n) { const a = new Float32Array(n); [1318.5, 1760, 2217.5, 2637, 3520].forEach((f, k) => { const o = Math.floor(k * 0.055 * RATE); for (let i = o; i < n; i++) { const t = (i - o) / RATE; a[i] += 0.22 * Math.sin(6.2832 * f * t) * Math.exp(-t * 4.5) * Math.min(1, t * 300); } }); return a; },
+});
+const LENGTH = { whoosh: 0.45, pop: 0.18, clap: 0.2, boom: 1.4, riser: 1.6, splash: 1.1, tick: 0.08, shine: 1.2 };
 
 const MOODS = [
   { chords: [[220, 277.18, 329.63], [174.61, 220, 329.63], [196, 246.94, 293.66], [164.81, 246.94, 293.66]], order: [0, 2, 1, 2, 0, 1, 2, 1] },
@@ -175,12 +194,30 @@ function bed(track, gain, silences, seed, parts) {
   }
 }
 
+/** The finished sound. With a track or the person's own music it is stereo, { rate: 48000, channels: 2 }. Otherwise one channel at 24 kHz. */
+export function sound(voice, video, timeline, { bin, dir }) {
+  if (!isTrack(video.music) && !isFile(video.music)) return { data: mix(voice, video, timeline), rate: RATE, channels: 1 };
+  const flat = mix(voice, { ...video, music: false }, timeline), drop = when(timeline, video.drop ?? timeline.beats[Math.min(1, timeline.beats.length - 1)].id), n = Math.ceil(timeline.duration * FS), silent = video.voice === 'none';
+  const calm = (video.calm ?? []).map(([a, b]) => [when(timeline, a), when(timeline, b)]), q = beatOf(video), last = timeline.beats.at(-1).start;
+  // The last chord falls on the last bar line that leaves it room to ring.
+  const end = silent ? timeline.duration - (video.outro ?? 1.2) : drop + Math.floor((timeline.duration - 1.1 - drop) / (q * 4)) * q * 4;
+  const [L, R] = isTrack(video.music) ? play(video.music, { duration: timeline.duration, drop, calm, end: Math.max(end, last) }) : own(bin, path.join(dir, video.music), { duration: timeline.duration, start: video.musicStart ?? 0 });
+  const gain = video.musicGain ?? (silent ? 0.8 : 0.3), data = new Float32Array(n * 2); let env = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i / 2, j = Math.floor(x), s = (flat[j] ?? 0) + (x - j) * ((flat[j + 1] ?? 0) - (flat[j] ?? 0)), v = Math.abs(voice[j] ?? 0);
+    env += (v > env ? 0.002 : 0.00004) * (v - env); const duck = gain / (1 + env * 8); data[i * 2] = s + (L[i] ?? 0) * duck; data[i * 2 + 1] = s + (R[i] ?? 0) * duck;
+  }
+  const top = data.reduce((m, x) => Math.max(m, Math.abs(x)), 0); if (top > 0.98) for (let i = 0; i < data.length; i++) data[i] *= 0.98 / top;
+  return { data, rate: FS, channels: 2 };
+}
+
 export function mix(voice, video, timeline) {
   const out = Float32Array.from(voice);
   const opens = (video.chapters ?? []).map((c) => timeline.beats.find((b) => b.id === c.beats[0].id).start);
-  if (video.music !== false) bed(out, video.musicGain ?? 0.035, (video.quiet ?? []).map(([a, b]) => [when(timeline, a), when(timeline, b)]), crypto.createHash('sha1').update(video.title ?? '').digest().readUInt16BE(), opens);
+  const seed = crypto.createHash('sha1').update(video.title ?? '').digest().readUInt16BE();
+  if (video.music !== false) bed(out, video.musicGain ?? 0.035, (video.quiet ?? []).map(([a, b]) => [when(timeline, a), when(timeline, b)]), seed, opens);
   // A whoosh between scenes suits a Short. In a long video it marks the chapters only.
-  timeline.beats.slice(1).filter((b) => video.format !== 'long' || opens.includes(b.start)).forEach((b) => add(out, makers.whoosh(RATE * 0.45), b.start - 0.12, 0.3));
+  timeline.beats.slice(1).filter(() => video.style !== 'studio' && video.voice !== 'none').filter((b) => video.format !== 'long' || opens.includes(b.start)).forEach((b) => add(out, makers.whoosh(RATE * 0.45), b.start - 0.12, 0.3));
   for (const s of [...(video.sfx ?? []), ...video.beats.flatMap((b) => b.sfx ?? [])]) {
     const at = when(timeline, s.at), len = s.until ? when(timeline, s.until) - at : LENGTH[s.type];
     const a = makers[s.type](Math.floor(len * RATE));
@@ -190,14 +227,15 @@ export function mix(voice, video, timeline) {
     }
     add(out, a, at, s.gain ?? 0.2);
   }
+  const top = out.reduce((m, x) => Math.max(m, Math.abs(x)), 0); if (top > 0.98) for (let i = 0; i < out.length; i++) out[i] *= 0.98 / top;
   return out;
 }
 
-export function wav(a) {
+export function wav(a, rate = RATE, channels = 1) {
   const b = Buffer.alloc(44 + a.length * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + a.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28);
-  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(a.length * 2, 40);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(channels, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2 * channels, 28);
+  b.writeUInt16LE(2 * channels, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(a.length * 2, 40);
   for (let i = 0; i < a.length; i++) b.writeInt16LE(Math.max(-1, Math.min(1, a[i])) * 32767, 44 + i * 2);
   return b;
 }

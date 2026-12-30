@@ -3,12 +3,16 @@
 // node find.mjs line rocket               outline pictograms, for outline('...')
 // node find.mjs flag india                flags, for flag('IN') and for the map
 // node find.mjs look videos/uploads/x/1-shop.mp4            one sheet of frames from a clip, to look at
+// node find.mjs sharpen videos/x/assets/pack.jpg           a larger, clearer copy of a small product photo
+// node find.mjs beat videos/uploads/x/1-song.mp3            how fast a music file is, for a video without a voice
 // node find.mjs photo "Suez Canal ship" <video>            free photos: lists them and makes one sheet to look at
 // node find.mjs photo "Suez Canal ship" <video> --take 2 --as canal     saves number 2 as assets/canal.jpg, with its credit
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { tempo } from './lib/music.mjs';
 import { ffmpegPath } from './lib/render.mjs';
 
 process.on('uncaughtException', (e) => { console.error('Failed:', e.message, e.cause?.message ?? ''); process.exit(1); });
@@ -60,8 +64,17 @@ if (kind === 'icon' || kind === 'line') {
     await fs.writeFile(credits, JSON.stringify([...old.filter((c) => c.file !== `assets/${as}.jpg`), { file: `assets/${as}.jpg`, title: f.title, by: f.by, licence: f.licence, page: f.page }], null, 2));
     console.log(`Saved assets/${as}.jpg. Its credit is in credits.json and goes into the post text.`);
   }
+} else if (kind === 'sharpen' && rest.length) {
+  // Four times as many pixels, for a small product photo. A small model guesses the fine detail, so the label must be checked.
+  const file = path.resolve(rest[0]), to = file.replace(/\.\w+$/, '-sharp.png'), lib = await import('@huggingface/transformers'), T = lib.default?.env ? lib.default : lib; T.env.cacheDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models');
+  const im = await T.RawImage.read(file); if (Math.max(im.width, im.height) > 1000) { console.log('This photo is large enough already.'); process.exit(0); }
+  console.log('Sharpening. The first time it downloads a small model, and it can take a few minutes.'); const out = await (await T.pipeline('image-to-image', 'Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr', { dtype: 'fp32' }))(im); await out.save(to);
+  console.log(`Saved ${to}, ${out.width}x${out.height}. Compare it with the first photo: every word on the label must be the same. If one changed, use the first photo.`); process.exit(0);
+} else if (kind === 'beat' && rest.length) {
+  const { bpm, first } = tempo(await ffmpegPath(), path.resolve(rest[0]));
+  console.log(`About ${bpm} beats a minute, the first at ${first} s. Put "bpm": ${bpm} and "musicStart": ${first} in video.json. If the cuts feel off, half or double the number may be the right one: ${bpm / 2} or ${bpm * 2}.`);
 } else if (kind === 'look' && rest.length) {
   const file = path.resolve(rest[0]), sheet = path.resolve('videos', '.look', `${path.basename(file)}.jpg`); await fs.mkdir(path.dirname(sheet), { recursive: true });
   const r = spawnSync(await ffmpegPath(), ['-v', 'error', '-y', '-t', '20', '-i', file, '-vf', 'fps=1,scale=360:-2,tile=5x4', '-frames:v', '1', sheet]); if (r.status) throw new Error(String(r.stderr).slice(-300));
   console.log(`One frame for each second, left to right: ${sheet}`);
-} else { console.log('Usage: node find.mjs icon|line|flag <words>, node find.mjs look <clip>, or node find.mjs photo "<words>" <video> [--take <number> --as <name>]'); process.exit(1); }
+} else { console.log('Usage: node find.mjs icon|line|flag <words>, node find.mjs look <clip>, node find.mjs beat <music>, node find.mjs sharpen <photo>, or node find.mjs photo "<words>" <video> [--take <number> --as <name>]'); process.exit(1); }

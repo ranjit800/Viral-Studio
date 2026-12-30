@@ -1,0 +1,12 @@
+{
+  "title": "Oily day, clean face",
+  "kind": "product", "style": "studio", "tone": "fresh", "language": "en",
+  "voice": "none", "music": "pop", "drop": "land", "outro": 0.4, "captions": false, "structure": "demo",
+  "angle": { "text": "The front of the pack already says who it is for, so show that and nothing more.", "from": "claude" },
+  "product": { "name": "Sample Face Wash", "brand": "Sample Brand", "link": "paid", "facts": [{ "text": "For oily skin, with neem extract, 100 ml", "from": "pack" }] },
+  "media": ["assets/front.jpg"],
+  "beats": [
+    { "id": "land", "count": 4, "show": ["Oily skin?"], "sfx": [{ "at": "land", "type": "boom", "gain": 0.4 }] },
+    { "id": "splash", "count": 3, "show": ["Wash"], "sfx": [{ "at": "splash", "type": "splash", "gain": 0.4 }] }
+  ]
+}

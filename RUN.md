@@ -118,6 +118,8 @@ Choose **Product video**. You need:
 - the facts from the pack or the brand
 - your honest opinion, and whether you were paid, got it free, or own the brand
 
+For an ad that looks like a commercial, pick the **3D studio** style and **Music only**, at 15 seconds. One sharp photo of the front of the pack, standing upright and taken from straight in front, is the most important picture. Press **Listen** to hear the six free tracks. If you add your own music, use only music you are allowed to use in ads.
+
 If it is an ad, a label stays on the video and in the post text. Rules differ between countries and brands, so check yours before you post.
 
 ### "Stopped before the final render"

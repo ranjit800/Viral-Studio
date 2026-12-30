@@ -46,7 +46,7 @@ Lessons without code work the same way: draw the thing itself, and change one pa
 
 # Product videos: `"kind": "product"`
 
-Example: `tool/examples/sample-face-wash/`, with a made-up product.
+Examples: `tool/examples/styles/studio/`, a short music-only ad in 3D, and `tool/examples/sample-face-wash/`, a quiet explainer with a voice. Both use a made-up product. Unless the person picked another style, use `studio`: it is what looks like a real ad.
 
 ## Rules that don't bend
 - **The product is always the real photo.** Never draw it, never generate it, never change its label, colour or shape. No photo, no video: ask for one.
@@ -92,3 +92,31 @@ lens(c, label, P.x + 230, P.y, 260, 0.5, 0.3, { zoom: 3, show: go(t, at('says'),
 - Change the shot: whole pack, close to the label, in use, next to something that shows its size. Use every photo they gave.
 - Use drawings only for what happens around the product, such as water, foam, a shelf or a face. They must not look like the product itself, or like proof that it works.
 - Take the colours from the pack, so that it stands out from the background.
+
+## An ad that looks like an ad: style `studio`
+The bar is a commercial made by a motion designer. What those have in common, and what to do:
+- **The pack is always the hero.** It is on screen from the second scene to the last, large, and never still: it spins in, lands past its mark and swings back, leans the other way at each cut.
+- **One strong flat colour for each scene**, taken from the pack or its ingredients, with a soft light in the middle. A new scene means a new colour.
+- **Huge letters behind the pack**, two or three words. The pack may cover the lower edge of a word, never a digit or a letter that is needed to read it.
+- **Its ingredients fly in depth**: small and soft at the back, sharp beside the pack, large and blurred past the lens. Only show what the pack names. They are decoration, never proof.
+- **Every cut is a move**: a whip to the side, a circle that opens, a fruit that covers the lens, a drop into water. Never a plain fade.
+- **Everything lands on the beat.** Then a calm part, then the biggest moment, then a still pack shot with one line.
+
+```js
+import * as S from '/engine/studio3d.js';  // sets, light, camera, pack, water, cream, drops, slice, citrus, leaf, shade
+import * as M from '/engine/motion.js';    // spring, pulse, field, huge, swap, iris, smear, flock
+let A; export async function preload() { A = S.set({ key: 2.9 }); A.sun.position.set(-10, 15, 18); A.pack = A.add(S.pack(cutout(await image('/video/assets/front.jpg')))); }
+// in a scene:
+M.field(c, '#f4391f', { t, rings: 4 });                                   // flat colour, light, rings
+M.huge(c, 'SPF', 415, t, { w: 960, max: 400 });                           // letters behind the pack
+A.pack.position.y = (M.spring(t + 0.1) - 1) * 15; A.pack.rotation.y = 0.3 * Math.sin(t * 1.6);
+S.draw(c, A, { eye: [0, 5, 40], look: [0, 5, 0], only: [A.pack], spin: t }); // spin turns the reflections
+M.smear(c, 900 * ease.in(clamp((t - dur + 0.2) / 0.2)));                   // whip out, for the last frames
+```
+- The pack is 10 units high and stands on y = 0. `S.pack` wants a photo taken straight from the front, standing upright. `square` is its shape from above: 2 for a tube or bottle, 5 for a box. `depth` is how thick it is. Turn it no more than about half a radian while the label should be read, because the sides and the back are not in the photo. A quick full spin is fine.
+- A photo under 1000 pixels looks soft. Run `find sharpen` on it and compare every word of the label with the first photo.
+- Not a pack shape, such as a watch, shoes or food? Use `cutout` with `product()`, and `M` for the moves.
+- Draw in layers: `field`, letters, fruit at the back, pack, fruit in front. `only` draws some things of a set and `blur` puts them out of focus.
+- For a floor, `S.sweep` with `S.touch`. For water, `S.water`. For a window or leaves in the sunlight, `S.shade`. For texture, `S.cream` with `stroke` or `spread`.
+- Look at the result at full size: is every word whole, is the label free, is nothing over the ad label?
+- 3D takes longer to draw: about one minute for every two or three seconds of video.

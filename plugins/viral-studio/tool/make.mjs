@@ -9,11 +9,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { buildTimeline, mix, wav, modelsIn, when } from './lib/audio.mjs';
+import { buildTimeline, sound, wav, modelsIn, when } from './lib/audio.mjs';
 import { loadVideo, sceneCode, chapterTimes } from './lib/plan.mjs';
 import { compare, remember, adLabel } from './lib/original.mjs';
 import { openPages, renderParts, master, shot, cover, motion, ffmpegPath, clipFrames } from './lib/render.mjs';
 import { checkPost, postText, subtitles } from './lib/post.mjs';
+import { TRACKS, isTrack, isFile } from './lib/music.mjs';
 import { voiceOf } from './lib/voices.mjs';
 
 // Show a short message instead of a wall of library code.
@@ -35,11 +36,14 @@ const details = post && checkPost({ long, ...JSON.parse(await fs.readFile(path.j
 await modelsIn(path.join(root, '..', 'models'));
 const bin = await ffmpegPath();
 
-console.log('1/3 voice');
+if (isFile(video.music)) await fs.access(path.join(dir, video.music)).catch(() => { throw new Error(`The music file is missing: ${path.join(dir, video.music)}`); });
+else if (typeof video.music === 'string' && !isTrack(video.music)) throw new Error(`There is no music called "${video.music}". Use ${Object.keys(TRACKS).join(', ')}, or a file such as assets/song.mp3.`);
+if (video.voice === 'none' && isFile(video.music) && !video.bpm) throw new Error('Set "bpm" for your own music, so that the pictures move with it. Find it with: find beat <file>');
+console.log(video.voice === 'none' ? '1/3 timing (music only)' : '1/3 voice');
 const { timeline, track } = await buildTimeline(video, { cacheDir: path.join(dir, '.cache'), draft });
 console.log(`  ${timeline.duration.toFixed(1)} seconds`);
 const off = video.length ? timeline.duration - video.length : 0;
-if (Math.abs(off) > video.length * 0.1) console.log(`  NOTE: ${Math.abs(off).toFixed(0)} seconds ${off > 0 ? 'over' : 'under'} the ${video.length} asked for. ${off > 0 ? 'Cut' : 'Add'} about ${Math.round(Math.abs(off) * 2.8)} words.`);
+if (Math.abs(off) > video.length * 0.1) console.log(`  NOTE: ${Math.abs(off).toFixed(0)} seconds ${off > 0 ? 'over' : 'under'} the ${video.length} asked for. ${off > 0 ? 'Cut' : 'Add'} about ${timeline.q ? `${Math.round(Math.abs(off) / timeline.q)} musical beats` : `${Math.round(Math.abs(off) * 2.8)} words`}.`);
 Object.assign(timeline, { format: video.format, files: video.files, tone: video.tone, captions: video.captions, ad: adLabel(video) }); timeline.style = video.style; timeline.borders = video.borders; timeline.colors = video.colors; timeline.watermark = video.watermark;
 
 // Pictures and clips the person gave must show up in the video.
@@ -85,7 +89,7 @@ try {
   } else {
     console.log('2/3 sound');
     const raw = path.join(out, 'mix.wav'), audio = path.join(out, 'audio.wav');
-    await fs.writeFile(raw, wav(mix(track, video, timeline)));
+    const s = sound(track, video, timeline, { bin, dir }); await fs.writeFile(raw, wav(s.data, s.rate, s.channels));
     await master(bin, raw, audio); await fs.rm(raw);
     console.log('3/3 picture');
     const file = path.join(out, `${name}${draft ? '-draft' : ''}.mp4`);

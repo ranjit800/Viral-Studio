@@ -18,6 +18,7 @@ export function voiceInfo(id) {
 
 /** The voice a video uses. Its language must match the language of the script. */
 export function voiceOf(video) {
+  if (video.voice === 'none') return { id: 'none', language: video.language ?? 'en', engine: 'none' }; // music only
   const id = video.voice ?? DEFAULT_VOICE[video.language ?? 'en'];
   if (video.language && !LANGUAGES[video.language]) throw new Error(`There is no language "${video.language}". Use ${Object.keys(LANGUAGES).join(', ')}.`);
   const info = voiceInfo(id);

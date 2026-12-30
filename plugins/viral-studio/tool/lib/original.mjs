@@ -52,7 +52,7 @@ const USED_IN = /मैंने (इसे |इसको |खुद )?(इस�
 const EXPERT_IN = /मैं (एक )?(डॉक्टर|वकील|वैज्ञानिक|इंजीनियर|पत्रकार|प्रोफेसर)|আমি (একজন )?(ডাক্তার|আইনজীবী|বিজ্ঞানী|ইঞ্জিনিয়ার|সাংবাদিক|অধ্যাপক)/u;
 
 const words = (t) => t.toLowerCase().replace(/[’']/g, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-const spoken = (v) => (v.chapters ? v.chapters.flatMap((c) => c.beats) : v.beats).map((b) => b.say).join(' ');
+const spoken = (v) => (v.chapters ? v.chapters.flatMap((c) => c.beats) : v.beats).map((b) => b.say ?? [b.show ?? []].flat().join('. ')).join(' ');
 const groups = (w, n) => new Set(w.slice(0, Math.max(0, w.length - n + 1)).map((_, i) => w.slice(i, i + n).join(' ')));
 const shared = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return a.size ? n / a.size : 0; };
 const lines = (code) => new Set(code.split('\n').map((l) => l.replace(/\/\/.*$/, '').replace(/\s+/g, '')).filter((l) => l.length > 30 && !/^(import|export|\}|\/?\*)/.test(l)));

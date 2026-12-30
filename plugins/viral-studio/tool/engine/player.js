@@ -44,14 +44,15 @@ window.load = async (timeline) => {
 function scene(b, time) {
   const t = time - b.start, dur = b.end - b.start;
   const at = (word, nth = 0) => {
+    if (typeof word === 'number' && tl.q) return word * tl.q; // no voice: musical beats
     const w = b.words.filter((x) => plain(x.w) === plain(word))[nth];
     if (!w) throw new Error(`"${word}" is not said in "${b.id}"`);
     return w.start - b.start;
   };
-  ctx.save(); scenes[b.id](ctx, { t, dur, p: clamp(t / dur), at, kit }); ctx.restore();
+  ctx.save(); scenes[b.id](ctx, { t, dur, p: clamp(t / dur), at, q: tl.q, kit }); ctx.restore();
 }
 
-const LENGTH = { wave: 0.42, fade: 0.4, sheet: 0.5, scan: 0.5, erase: 0.5, glitch: 0.36, burst: 0.4, stripes: 0.5 };
+const LENGTH = { cut: 0.0001, wave: 0.42, fade: 0.4, sheet: 0.5, scan: 0.5, erase: 0.5, glitch: 0.36, burst: 0.4, stripes: 0.5 };
 function draw(time, words = true) {
   const i = Math.max(0, tl.beats.findLastIndex((b) => time >= b.start)), b = tl.beats[i];
   const p = i ? clamp((time - b.start + 0.0001) / LENGTH[T.change]) : 1;
@@ -68,6 +69,7 @@ const onLayer = (next) => { // draw the new scene apart, then lay it over the ol
   try { next(); } finally { ctx = main; } return layer;
 };
 const CHANGE = {
+  cut(p, next) { next(); },
   // The new scene rolls in from the right behind a wavy edge.
   wave(p, next, time) {
     const x = W + 90 - ease.inOut(p) * (W + 180);
@@ -163,8 +165,9 @@ function captions(time) {
     else if (T.name === 'comic') ctx.fillStyle = on ? C.tomato : C.ink;
     else if (T.name === 'chalk') { ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.lineWidth = size * 0.2; ctx.strokeText(say(w.w), x, y + size * 0.05); if (on) { ctx.strokeStyle = C.sun; ctx.lineWidth = size * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 4, y + size * 0.52); ctx.quadraticCurveTo(x + w.m / 2, y + size * 0.6, x + w.m - 4, y + size * 0.5); ctx.stroke(); } ctx.fillStyle = on ? C.sun : C.paper; }
     else if (T.name === 'neon') { ctx.shadowColor = on ? C.tomato : C.sky; ctx.shadowBlur = on ? 38 : 16; ctx.fillStyle = on ? C.sun : C.paper; }
+    else if (T.name === 'studio') { kit.shadow(ctx, 20, 3, 'rgb(60 20 0 / .55)'); ctx.fillStyle = C.paper; ctx.globalAlpha = time >= w.start - 0.04 ? 1 : 0.45; }
     else ctx.fillStyle = on ? C.sun : C.paper;
-    ctx.fillText(say(w.w), x, y + size * (T.name === 'dossier' ? 0.11 : 0.045)); kit.noShadow(ctx); x += w.m + space;
+    ctx.fillText(say(w.w), x, y + size * (T.name === 'dossier' ? 0.11 : 0.045)); kit.noShadow(ctx); ctx.globalAlpha = 1; x += w.m + space;
   } });
   ctx.restore();
 }

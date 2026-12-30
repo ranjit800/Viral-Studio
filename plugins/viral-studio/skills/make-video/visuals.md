@@ -8,6 +8,7 @@ Read one finished example first, the one nearest to the topic, in the plugin's `
 - `var-let-const/`: a wide study video of almost five minutes, with code on screen
 - `sample-face-wash/`: a product video made from photos
 - `styles/chalk/`, `styles/neon/`, `styles/comic/` and `styles/retro/`: two short scenes in each of these styles
+- `styles/studio/`: a music-only product ad in 3D
 - `styles/dossier/` and `styles/blueprint/`: one short scene in each of these styles
 
 Learn how they work. Don't copy their pictures. The helpers are described in `tool/engine/kit.js` and `tool/engine/map.js`.
@@ -55,6 +56,7 @@ picture(c, shop.at(t), P.x, P.y, 860, 1000, { show: go(t, 0.2, 0.4), label: 'Our
 - `neon`: `glow(c, color, () => { ... })` draws lines with light around them. Draw in `C.paper` and bright colours on the dark background
 - `comic`: `burst(c, 'POW!', x, y, r, show)` and `rays`. Give every shape a `C.ink` outline, 12 to 14 wide. `bg` takes any colour
 - `retro`: `rays(c, x, y, n, color, turn)`, discs inside discs, and stripes. Outline in `C.ink`. `bg` takes any colour
+- `studio`: everything in `studio3d.js` and `motion.js`. See "An ad that looks like an ad" in `kinds.md`
 - `chalk` and `neon` are dark, so text and lines are `C.paper`. `comic` and `retro` are light, so they are `C.ink`
 - Any style: `bg`, `tag`, `picture`, `backdrop`, `art` with `stick`, `badge`, `curve`, `box`, `disc`, `blob`, `person`
 

@@ -24,7 +24,7 @@ A new video starts with the question screen, not with questions in the chat. Aft
 - It prints `ANSWERS` and the answers, and saves them in `videos/answers.json`. It remembers voice, logo, colours and music for next time.
 - If their message already gives the topic and other choices and they want no questions, skip the screen, ask only for their view in one line, and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
-- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); voice; logo or watermark and which top corner; colours; music; where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
+- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
 
 Using the answers:
 - `kind` goes in as it is. For `lesson` and `product`, read `${CLAUDE_PLUGIN_ROOT}/skills/make-video/kinds.md` before you write.
@@ -32,7 +32,7 @@ Using the answers:
 - `format` goes in as it is. For `long`, see "Long videos".
 - `style` goes in as it is. If it is `auto`, or missing from pasted answers, pick the style from the table below and say which one when you show the script. If they picked one that doesn't suit the topic, use it anyway.
 - `media` lists their own pictures and clips, with a note on what each shows. See "Their own pictures and clips".
-- `length`, `language`, `voice` and `music` go into `video.json` as they are. See "Languages".
+- `length`, `language`, `voice` and `music` go into `video.json` as they are. See "Languages". `voice: "none"` means music only: see "Music only". If `music` is a file, copy it from `videos/<file>` to `videos/<name>/assets/` and use that path.
 - `watermark` goes in as it is. For an image, copy `videos/assets/logo.*` to the same path inside the video's own folder.
 - `colors` has `main` and `accent`. Set `sky` to `main` and `sun` to `accent`, use `main` as the leading colour, and check that text stays readable.
 - `platforms` says which post text to show at the end.
@@ -90,6 +90,7 @@ The video must look like its topic. A viewer with the sound off should know what
 | AI, apps, the internet, gaming, the future | `neon` | Glowing outlines, networks, screens, signals that travel |
 | Sport, myths, jokes, surprising mistakes | `comic` | Big characters and objects with thick outlines, bursts, speed lines |
 | Food, music, films, brands, culture, nostalgia | `retro` | Large simple shapes, warm stripes, sun rays, the object as a poster |
+| Any product with a clear photo of its pack | `studio` | The real pack as a solid object that spins, lands, splashes and floats, with its ingredients flying past the lens |
 
 The style sets the look, not the content. A map works in every style, and so do photos.
 
@@ -121,6 +122,7 @@ The style sets the look, not the content. A map works in every style, and so do 
 Commands, run from the folder that holds `videos/`:
 
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" find photo "Taj Mahal" <name>` finds free photos; `icon`, `line` and `flag` find pictograms
+- the same command with `find sharpen <photo>` makes a small product photo larger and clearer, and `find beat <file>` finds the speed of a music file
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name> --stills` (`--chapter=2` for one chapter)
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" make <name> --check` compares it with earlier videos and finds scenes that stand still
 - `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" code <name>` runs the snippets of a lesson
@@ -149,19 +151,30 @@ Results are in `videos/<name>/out/`.
 
 ## Script file
 - `kind`: `explainer` (the default), `lesson` or `product`. `angle`: `{ "text", "from" }`. `structure`, `tone` and `sources`: see above.
-- `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`.
+- `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`. `studio` has `sunlit`, `fresh`, `night`.
 - `beats[].say` is what the voice says. `hold` adds a pause in seconds.
-- `sfx`: `hum`, `whoosh`, `pop` or `clap`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic.
-- `quiet` lists spans without background notes. `"music": false` turns them off.
+- `sfx`: `hum`, `whoosh`, `pop`, `clap`, `boom`, `riser`, `splash`, `tick` or `shine`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic, except in `studio` and without a voice.
+- `music`: `true` for soft notes, `false` for none, a track, or a file such as `"assets/song.mp3"`. Tracks: `pop` (sunny, 120 beats a minute), `house` (warm, 122), `tropical` (marimba, 104), `hype` (hard, 140), `lofi` (slow, 84), `luxe` (calm, 92). They are made by the tool, so nothing needs a licence. `drop` is the moment the drums come in, such as `"spf"`, and `calm` lists spans without drums: `[["feel", "feel.end"]]`. A track goes down under the voice by itself. `musicGain` changes how loud it is.
+- For their own file: `musicStart` is the second to start from. Ask once if they may use it in this video. A song they only bought or streamed is not enough. If its licence asks for a credit, put it in the description in `post.json`.
+- `quiet` lists spans without soft notes.
 - `language`: `en` (the default), `hi` or `bn`.
 - `voice`: English `af_heart`, `af_bella`, `af_sarah`, `af_nicole` (whisper), `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep), `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`. Hindi `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`. Bengali `bn_15` and `bn_12` (women), `bn_0` and `bn_9` (men). The first Bengali video downloads 77 MB, and the post text gets a credit line for the voice by itself. Keep it: the licence asks for it.
 - `speed` changes how fast the voice talks. 1 is normal; stay between 0.9 and 1.15.
-- `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic` or `retro`.
+- `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic`, `retro` or `studio`.
+- `captions`: `false` hides the captions. Use it only when the scenes themselves show the words.
 - `media`: the person's own files, such as `["assets/shop.jpg"]`. The command prints a NOTE for any that no scene uses.
 - `borders`: `india` (the default) draws India's outline as the Government of India does. `world` draws the lines of control. Crimea is part of Ukraine in both, as in the UN General Assembly resolutions.
 - `length` is the number of seconds they asked for. The command warns when the video is more than 10% off.
 - `watermark` is `{ "text": "@name", "corner": "right" }` or `{ "image": "assets/logo.png", "corner": "left" }`. `plate: true` puts a logo on a white card, for a logo that is hard to see. `size` scales it, with 1 as normal.
 - `colors` replaces the style's colours by name: `ink`, `paper`, `tomato`, `sky`, `sun`, `mint`, `plum`. Keep `ink` dark and `paper` light, because captions use them. Example: `{ "sun": "#ff8a00" }`.
+
+## Music only
+`"voice": "none"` makes a video without a voice, cut to the beat. It suits product ads of 6 to 20 seconds.
+- Leave out `say`. Each beat has `count`, the number of musical beats it lasts (4 is one bar), and `show`, a list of the words on screen. `show` is not drawn by itself: draw it in the scene. The claim check reads it, so keep it complete.
+- `at(2)` in a scene is two musical beats in, and `q` is the length of one. Put every cut, slam and new word on a beat. `sfx` times work the same way: `"hero:2"`.
+- `outro` is how long the last chord rings, 1.2 seconds if you leave it out.
+- With their own music, first run `find beat <file>` and set the `bpm` and `musicStart` that it prints.
+- Six to twelve words in the whole video, one to three at a time, each on screen for at least a second.
 
 ## Scenes
 - A scene gets the canvas and `{ t, dur, p, at }`. `at('word')` is the second that word is said. Tie every move to a word.

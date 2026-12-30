@@ -35,7 +35,8 @@ function serve(engine, dir) {
 
 async function browser() {
   const tries = process.env.CHROME_PATH ? [{ executablePath: process.env.CHROME_PATH }] : [{ channel: 'chrome' }, { channel: 'msedge' }];
-  for (const t of tries) try { return await chromium.launch(t); } catch (e) { if (t === tries.at(-1)) throw new Error(`Could not open Chrome or Edge. Install one, or set CHROME_PATH.\n${e.message}`); }
+  // The extra switch lets it draw 3D without a graphics card. Only the video's own pages are opened.
+  for (const t of tries) try { return await chromium.launch({ ...t, args: ['--enable-unsafe-swiftshader'] }); } catch (e) { if (t === tries.at(-1)) throw new Error(`Could not open Chrome or Edge. Install one, or set CHROME_PATH.\n${e.message}`); }
 }
 
 export async function ffmpegPath() {

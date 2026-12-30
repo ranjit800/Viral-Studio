@@ -116,6 +116,7 @@ export function tag(c, text, x, y, { size = 76, color, on, rot, show = 1 } = {})
     c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'middle';
     const tw = c.measureText(text).width, w = tw + size * 0.8, h = size * 1.45;
     if (T.name === 'cut') { box(c, 0, 0, w, h, size * 0.3, on ?? C.paper); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.05); return; }
+    if (T.name === 'studio') { if (on) box(c, 0, 0, w, h, h / 2, on); else shadow(c, 26, 4, 'rgb(60 20 0 / .45)'); c.fillStyle = color ?? (on ? C.ink : C.paper); c.fillText(text, 0, size * 0.05); noShadow(c); return; }
     if (T.name === 'dossier') { shadow(c, 14, 6); box(c, 0, 0, w, h, 3, on ?? C.paper); noShadow(c); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.1); return; }
     if (T.name === 'neon') { const k = on ?? color ?? C.sky; box(c, 0, 0, w, h, h / 2, on ?? 'rgb(12 7 24 / .85)'); glow(c, k, () => { c.lineWidth = 6; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.stroke(); }); c.fillStyle = on ? color ?? C.ink : C.paper; c.fillText(text, 0, size * 0.04); return; }
     if (T.name === 'comic') { box(c, 12, 14, w, h, 10, C.ink); box(c, 0, 0, w, h, 10, on ?? C.paper); c.strokeStyle = C.ink; c.lineWidth = 9; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 10); c.stroke(); c.fillStyle = color ?? C.ink; c.fillText(text, 0, size * 0.05); return; }
@@ -228,7 +229,7 @@ export function photo(c, img, x, y, w, h, r = 40, rot = 0) {
 /** A picture shown the way the style does it: paper card, wide print, taped photo or blue print. show: 0 to 1. natural keeps its true colours, for a product or a logo. */
 export function picture(c, img, x, y, w, h, { show = 1, rot, label, zoom = 1, natural = false } = {}) {
   if (show <= 0) return;
-  const s = T.name, turn = rot ?? { cut: -0.02, atlas: 0, dossier: -0.035, blueprint: 0, chalk: -0.01, neon: 0, comic: -0.025, retro: 0 }[s], pad = { cut: 22, atlas: 10, dossier: 26, blueprint: 0, chalk: 12, neon: 0, comic: 10, retro: 24 }[s], foot = label ? 84 : pad;
+  const s = T.name, turn = rot ?? { cut: -0.02, atlas: 0, dossier: -0.035, blueprint: 0, chalk: -0.01, neon: 0, comic: -0.025, retro: 0, studio: 0 }[s], pad = { cut: 22, atlas: 10, dossier: 26, blueprint: 0, chalk: 12, neon: 0, comic: 10, retro: 24, studio: 0 }[s], foot = label ? 84 : pad;
   c.save(); c.globalAlpha *= s === 'dossier' || s === 'cut' ? clamp(show * 3) : clamp(show);
   const p = s === 'dossier' ? 1.25 - 0.25 * show : s === 'cut' ? show : 0.94 + 0.06 * show;
   at(c, x, y, p, turn * show, () => {

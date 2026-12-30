@@ -1,4 +1,4 @@
-// The eight looks. Each has its own colours, lettering, captions, scene change and background.
+// The nine looks. Each has its own colours, lettering, captions, scene change and background.
 // `C` and `T` in kit.js are filled from here when a video loads, so scenes read them and never hard-code a look.
 export const STYLES = {
   // Bold flat paper shapes. Everyday science, how things work, body and mind.
@@ -83,6 +83,18 @@ export const STYLES = {
       sunny: {},
       hero: { surface: '#6cc4ff', colors: { tomato: '#e5202b', sky: '#1f6fe0', sun: '#ffd84a', plum: '#5b36b8' }, map: { space: '#1f6fe0', ocean: '#6cc4ff', deep: '#6cc4ff' } },
       candy: { surface: '#ffa3c4', colors: { tomato: '#d81e63', sky: '#22a7b8', sun: '#ffe14d', mint: '#7fdcb0', plum: '#6a35b0' }, map: { space: '#22a7b8', ocean: '#8fe0e6', deep: '#8fe0e6', land: '#fff0d8' } },
+    },
+  },
+  // A clean photo studio with quick cuts. Products, made for studio3d.js.
+  studio: {
+    flat: true, font: 'Display', upper: false, size: 60, change: 'cut', grain: 0.25,
+    colors: { ink: '#2a1206', paper: '#ffffff', tomato: '#ff4b2e', sky: '#ff9d2e', sun: '#ffe27a', mint: '#c9f0dd', plum: '#7a3b86', skin: '#c98158', hair: '#2b1d2a' },
+    map: { space: '#ffe3bd', ocean: '#ffc168', deep: '#ffc168', land: '#fffaf2', line: '#2a1206', relief: 0, text: '#2a1206', halo: '#fffaf2' },
+    surface: '#ffa63d',
+    tones: {
+      sunlit: {},
+      fresh: { surface: '#7cc9c0', colors: { ink: '#06282b', tomato: '#ff6a4d', sky: '#2f9e97', sun: '#fff0a3', plum: '#3d5a9b' }, map: { space: '#d8f1ee', ocean: '#7cc9c0', deep: '#7cc9c0' } },
+      night: { surface: '#1c1a24', colors: { ink: '#0d0c12', tomato: '#ff5a4d', sky: '#4a4560', sun: '#f3cf8a', plum: '#8f6fd6' }, map: { space: '#0d0c12', ocean: '#1c1a24', deep: '#1c1a24', land: '#4a4560', text: '#ffffff', halo: '#0d0c12' } },
     },
   },
   // Printed poster with warm stripes. Food, music, films, brands, nostalgia, culture.

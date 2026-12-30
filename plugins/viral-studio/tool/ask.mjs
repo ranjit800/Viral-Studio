@@ -13,7 +13,7 @@ import { openInBrowser } from './lib/open.mjs';
 const root = path.dirname(fileURLToPath(import.meta.url)), videos = path.resolve('videos');
 const key = crypto.randomBytes(16).toString('hex'), WAIT = 30 * 60000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
-const MEDIA = /\.(png|jpe?g|webp|gif|mp4|mov|m4v|webm)$/i, MAX = 300e6;
+const SONG = /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i, MEDIA = /\.(png|jpe?g|webp|gif|mp4|mov|m4v|webm)$/i, MAX = 300e6;
 const uploads = `uploads/${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}`; let uploaded = 0;
 const settings = path.join(videos, 'settings.json');
 const json = (f) => fs.readFile(f, 'utf8').then(JSON.parse).catch(() => null);
@@ -21,7 +21,7 @@ const json = (f) => fs.readFile(f, 'utf8').then(JSON.parse).catch(() => null);
 /** Last time's choices, in the form the page uses. */
 async function last() {
   const s = await json(settings); if (!s) return {};
-  const o = { language: s.language ?? 'en', voice: s.voice, music: s.music === false ? 'off' : 'on' }, w = s.watermark;
+  const o = { language: s.language ?? 'en', ...(s.voice && { voice: s.voice }), music: s.music === false ? 'off' : typeof s.music === 'string' ? s.music : 'on' }, w = s.watermark;
   if (s.colors) Object.assign(o, { palette: 'brand' }, s.colors);
   if (w?.text) Object.assign(o, { mark: 'text', text: w.text, corner: w.corner });
   if (w?.image) {
@@ -33,7 +33,7 @@ async function last() {
 
 /** Saves one picture or clip the person added, and returns its path inside videos/. */
 async function keep(req, name) {
-  if (!MEDIA.test(name)) throw new Error('Use a JPG, PNG, WebP or GIF picture, or an MP4, MOV or WebM clip.');
+  if (!MEDIA.test(name) && !SONG.test(name)) throw new Error('Use a JPG, PNG, WebP or GIF picture, or an MP4, MOV or WebM clip.');
   const ext = path.extname(name).toLowerCase(), stem = path.basename(name, path.extname(name)).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'file';
   const file = `${uploads}/${++uploaded}-${stem}${ext}`, to = path.join(videos, file); let n = 0;
   await fs.mkdir(path.dirname(to), { recursive: true });
@@ -54,7 +54,9 @@ async function save({ logo, ...x }) {
   }
   const own = await fs.readdir(path.join(videos, uploads)).catch(() => []);
   x.media = (x.media ?? []).map(({ file, note }) => { if (!own.includes(path.basename(file))) throw new Error('One of your files is missing. Add it again.'); return { file: `${uploads}/${path.basename(file)}`, note: String(note ?? '') }; });
-  await fs.writeFile(settings, JSON.stringify({ language: x.language, voice: x.voice, watermark: x.watermark, colors: x.colors, music: x.music }, null, 2));
+  if (typeof x.music === 'string' && SONG.test(x.music)) { if (!own.includes(path.basename(x.music))) throw new Error('Your music file is missing. Add it again.'); x.music = `${uploads}/${path.basename(x.music)}`; }
+  const before = await json(settings), silent = x.voice === 'none', file = typeof x.music === 'string' && SONG.test(x.music); // a file and a silent video are for this time only
+  await fs.writeFile(settings, JSON.stringify({ language: x.language, voice: silent ? before?.voice : x.voice, watermark: x.watermark, colors: x.colors, music: file ? before?.music ?? true : x.music }, null, 2));
   await fs.writeFile(path.join(videos, 'answers.json'), JSON.stringify(x, null, 2));
   return x;
 }
