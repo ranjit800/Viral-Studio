@@ -1,4 +1,5 @@
-// node ask.mjs
+// node ask.mjs                 one video
+// node ask.mjs bulk [folder]   many products, one ad for each. Photos already in the folder are on the screen from the start.
 // Opens the question screen in the browser, waits for the answers, saves them in videos/ and prints them.
 import http from 'node:http';
 import { createWriteStream } from 'node:fs';
@@ -17,6 +18,23 @@ const SONG = /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i, MEDIA = /\.(png|jpe?g|webp|g
 const uploads = `uploads/${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}`; let uploaded = 0;
 const settings = path.join(videos, 'settings.json');
 const json = (f) => fs.readFile(f, 'utf8').then(JSON.parse).catch(() => null);
+
+const many = process.argv[2] === 'bulk', SHOT = /\.(png|jpe?g|webp)$/i, found = [];
+/** Product photos that are already there. A folder inside photos/ is one product, and so are soap-1.jpg and soap-back.jpg. */
+async function look(folder) {
+  const root = path.resolve(folder), cwd = process.cwd(), groups = new Map(), BASE = /^(photos?|products?|images?|pictures?|pics)$/i;
+  const list = async (d) => (await fs.readdir(d, { withFileTypes: true }).catch(() => [])).filter((f) => !f.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  const put = (id, name, file) => {
+    if (!groups.has(id)) groups.set(id, { name, photos: [] }); const g = groups.get(id); if (g.photos.length >= 6 || groups.size > 30) return;
+    const near = path.relative(cwd, file); found.push(file); g.photos.push({ name: path.basename(file), file: (near.startsWith('..') || path.isAbsolute(near) ? file : near).split(path.sep).join('/'), url: `/api/found/${found.length - 1}?k=${key}` });
+  };
+  const files = async (d) => { for (const f of await list(d)) if (f.isFile() && SHOT.test(f.name)) { const stem = f.name.replace(/\.[^.]+$/, '').replace(/[-_ ]+(\d{1,2}|front|back|side|label)$/i, ''); put(path.join(d, stem.toLowerCase()), f.name, path.join(d, f.name)); } };
+  const shelf = async (d) => { await files(d); for (const f of await list(d)) if (f.isDirectory()) for (const x of await list(path.join(d, f.name))) if (x.isFile() && SHOT.test(x.name)) put(path.join(d, f.name), f.name, path.join(d, f.name, x.name)); };
+  if (root !== cwd) await shelf(root); else { await files(root); for (const f of await list(root)) if (f.isDirectory() && BASE.test(f.name)) await shelf(path.join(root, f.name)); }
+  const back = (x) => /back|side|label/i.test(x.name) ? 1 : 0; for (const g of groups.values()) g.photos.sort((x, y) => back(x) - back(y)); // the front comes first
+  return [...groups.values()].slice(0, 30);
+}
+const ready = many ? await look(process.argv[3] ?? '.') : [];
 
 /** Last time's choices, in the form the page uses. */
 async function last() {
@@ -43,8 +61,8 @@ async function keep(req, name) {
 }
 
 async function save({ logo, ...x }) {
-  if (!['explainer', 'lesson', 'product'].includes(x.kind)) throw new Error('The kind of video is missing.');
-  if (typeof x.topic !== 'string' || !x.topic) throw new Error('The topic is missing.');
+  if (!['explainer', 'lesson', 'product', 'bulk'].includes(x.kind)) throw new Error('The kind of video is missing.');
+  if (x.kind !== 'bulk' && (typeof x.topic !== 'string' || !x.topic)) throw new Error('The topic is missing.');
   await fs.mkdir(path.join(videos, 'assets'), { recursive: true });
   if (x.watermark?.image) {
     const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(logo ?? '');
@@ -53,10 +71,13 @@ async function save({ logo, ...x }) {
     await fs.writeFile(path.join(videos, x.watermark.image), Buffer.from(m[2], 'base64'));
   }
   const own = await fs.readdir(path.join(videos, uploads)).catch(() => []);
-  x.media = (x.media ?? []).map(({ file, note }) => { if (!own.includes(path.basename(file))) throw new Error('One of your files is missing. Add it again.'); return { file: `${uploads}/${path.basename(file)}`, note: String(note ?? '') }; });
+  if (x.kind === 'bulk') { // paths from the person's folder, ready for bulk.json
+    if (!x.products?.length) throw new Error('Add at least one product.'); const here = new Set(ready.flatMap((g) => g.photos.map((p) => p.file)));
+    for (const p of x.products) p.photos = p.photos.map((f) => { if (here.has(f)) return f; if (!own.includes(path.basename(f))) throw new Error(`A photo of ${p.name} is missing. Add it again.`); return `videos/${uploads}/${path.basename(f)}`; });
+  } else x.media = (x.media ?? []).map(({ file, note }) => { if (!own.includes(path.basename(file))) throw new Error('One of your files is missing. Add it again.'); return { file: `${uploads}/${path.basename(file)}`, note: String(note ?? '') }; });
   if (typeof x.music === 'string' && SONG.test(x.music)) { if (!own.includes(path.basename(x.music))) throw new Error('Your music file is missing. Add it again.'); x.music = `${uploads}/${path.basename(x.music)}`; }
   const before = await json(settings), silent = x.voice === 'none', file = typeof x.music === 'string' && SONG.test(x.music); // a file and a silent video are for this time only
-  await fs.writeFile(settings, JSON.stringify({ language: x.language, voice: silent ? before?.voice : x.voice, watermark: x.watermark, colors: x.colors, music: file ? before?.music ?? true : x.music }, null, 2));
+  await fs.writeFile(settings, JSON.stringify({ language: x.language, voice: silent ? before?.voice : x.voice, watermark: x.watermark, colors: x.colors, music: file || x.kind === 'bulk' ? before?.music ?? true : x.music }, null, 2));
   await fs.writeFile(path.join(videos, 'answers.json'), JSON.stringify(x, null, 2));
   return x;
 }
@@ -71,8 +92,10 @@ const server = http.createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url, 'http://x');
   try {
     if (pathname.startsWith('/api/')) {
+      const photo = /^\/api\/found\/(\d+)$/.exec(pathname); // a picture tag can't send the header, so its key is in the address
+      if (photo && searchParams.get('k') === key && found[photo[1]]) return res.writeHead(200, { 'content-type': { png: 'image/png', webp: 'image/webp' }[path.extname(found[photo[1]]).slice(1).toLowerCase()] ?? 'image/jpeg' }).end(await fs.readFile(found[photo[1]]));
       if (req.headers['x-key'] !== key) return res.writeHead(403).end();
-      if (pathname === '/api/last') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(await last()));
+      if (pathname === '/api/last') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ...(await last()), found: ready }));
       if (pathname === '/api/media' && req.method === 'PUT') { const f = await keep(req, searchParams.get('name') ?? ''); return res.end(f); }
       if (pathname !== '/api/answers' || req.method !== 'POST') return res.writeHead(404).end();
       const x = await save(await body(req));
@@ -89,7 +112,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { if (!res.headersSent) res.writeHead(pathname.startsWith('/api/') ? 400 : 404); res.end(e?.message ?? ''); }
 });
 server.listen(0, '127.0.0.1', () => {
-  const url = `http://127.0.0.1:${server.address().port}/?k=${key}`;
+  const url = `http://127.0.0.1:${server.address().port}/?k=${key}${many ? '&for=bulk' : ''}`;
   console.log(`The question screen is open in the browser. If it isn't, open this link:\n${url}`);
   openInBrowser(url);
 });

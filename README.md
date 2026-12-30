@@ -36,7 +36,7 @@ A product video can have music only, a voice with music, or a voice only. Pick o
 
 Every product ad gets its own colours, taken from the photo of the pack, and one of eight ways to move: whip cuts, water splash, floating, dark spotlight, little stage, flipping tiles, paper stickers or a turning ring. An ad never moves like one of the three before it.
 
-**Many products at once:** put one photo of each product in a folder and say *"Make ads for all products in this folder using my Viral Studio"*, with what each pack says. Claude writes one ad for each, shows you all the scripts together, then renders them one after another.
+**Many products at once:** say *"Make ads for all products in this folder using my Viral Studio"*. The question screen opens with one card for each photo it finds. Add photos there if the folder has none, choose the sound, language, motion and logo once for all, and Claude writes one ad for each, shows you all the scripts together, then renders them one after another.
 
 Three languages, with 20 voices: English (12), Hindi (4) and Bengali (4). The voice, captions, cover and post text all use the language you pick.
 

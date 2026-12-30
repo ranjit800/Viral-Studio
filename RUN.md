@@ -122,7 +122,7 @@ For an ad that looks like a commercial, pick the **3D studio** style and **Music
 
 If it is an ad, a label stays on the video and in the post text. Rules differ between countries and brands, so check yours before you post.
 
-**Many products at once.** Put one photo of each product in a folder inside `my-videos`, such as `photos`. Then say: *"Make ads for all products in the photos folder using my Viral Studio"*, and paste what each pack says. You see all the scripts first. Each ad gets its own colours and its own motion. It takes about 3 to 8 minutes for each ad, so ten products can take an hour. The computer must stay on, and if it stops, say "continue my ads".
+**Many products at once.** Say: *"Make ads for all products in this folder using my Viral Studio"*. The question screen opens with a card for each product. Photos in your folder, or in a `photos` folder inside it, are on the cards already. If there are none, drop them on the screen: one photo makes one product. Type the name, choose how you know the product, and add what the pack says if the photo doesn't show it. Sound, language, motion, logo and music are chosen once for all. You see all the words first. Each ad takes about 3 to 8 minutes, so ten products can take an hour. The computer must stay on, and if it stops, say "continue my ads".
 
 Best photo: straight from the front, sharp, at least 1500 pixels tall, on a plain background.
 

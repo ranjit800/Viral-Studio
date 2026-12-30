@@ -1,6 +1,6 @@
 ---
 name: make-video
-description: Viral Studio. Makes narrated, animated videos: explainers, study videos with real code on screen, and product videos from real product photos, in English, Hindi or Bengali. Short and tall, or 5 to 10 minutes and wide, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio" or names Viral Studio, asks for an explainer, lesson, product promo, YouTube video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
+description: Viral Studio. Makes narrated, animated videos: explainers, study videos with real code on screen, and product videos from real product photos, in English, Hindi or Bengali. Short and tall, or 5 to 10 minutes and wide, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio", "make ads for all products in this folder", or names Viral Studio, asks for an explainer, lesson, product promo, YouTube video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
 ---
 
 # Make a video with Viral Studio
@@ -22,9 +22,10 @@ A new video starts with the question screen, not with questions in the chat. Aft
 - It waits for the person, up to 30 minutes, so run it in the background and continue when it finishes. If you can't, run it in the foreground with the longest timeout you have.
 - It prints a link. Give the person that link in case the browser didn't open.
 - It prints `ANSWERS` and the answers, and saves them in `videos/answers.json`. It remembers voice, logo, colours and music for next time.
-- If they name several products at once, skip the screen and follow "Many products in one go" in `kinds.md`.
+- **Several products at once**, such as "make ads for all products in this folder": open the screen in the same way, but with `ask bulk`, or `ask bulk <folder>` if they named one. It has one card for each product. Photos in the folder, or in its `photos` or `products` folder, are on the cards already. Open it straight away, **also when the folder has no photos**, because they can add them on the screen. Never ask for photos or details in the chat first. Then follow "Many products in one go" in `kinds.md`.
 - If their message already gives the topic and other choices and they want no questions, skip the screen, ask only for their view in one line, and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
+- A person can also pick "Many products" on the normal screen. Then `kind` is `bulk`.
 - If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
 
 Using the answers:

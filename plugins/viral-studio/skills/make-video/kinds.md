@@ -147,7 +147,12 @@ export const { preload, scenes } = ad({ photo: 'front.jpg', bits: ['leaf'], line
 - Use this for bulk and for quick ads. For one important ad, draw the scenes yourself as shown above, in the spirit of its `motion`. `colours(img)` from `/engine/colour.js` gives the same colours.
 
 ### Many products in one go
-Use this when the person has several products, one ad for each. Each needs a real photo, the facts on its pack and how they are connected to it. Ask for anything missing in one message, not product by product. Look at every photo first; run `find sharpen` on small ones.
+Use this when the person has several products, one ad for each. Start with the question screen, `ask bulk`, even when there are no photos yet. Its answers have `"kind": "bulk"`:
+- `products`: `name` (brand and product), `link`, `facts`, `view` and `photos`, with paths that go into `bulk.json` as they are. Look at every photo. Use the clearest one from the front as `photo`, and the others to read the facts. Run `find sharpen` on small ones.
+- Empty `facts`: read them from the photos and mark them `"from": "pack"`. What they typed is `"from": "person"`, unless it stands on the pack. If a label can't be read, ask for those products in one message, and go on with the rest.
+- `motions`: `auto`, or the only ones you may use. Set `motion` on every product from that list. `music`: `auto` means leave it out, a track name goes on every product, `false` too.
+- `voice`: `none` means leave it out. `colors`, `watermark` and `language` go in as they are. `platforms` and `notes` work as for one video.
+- An empty `view`: write one from the facts, with `"viewFrom": "claude"`. Don't ask for each product.
 
 1. Write `videos/bulk.json`. Choose `motion` for each product from the table, or leave it out and the one used longest ago is taken. Neighbours always differ.
 ```json
