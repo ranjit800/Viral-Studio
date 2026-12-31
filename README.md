@@ -30,6 +30,7 @@ Nine animation styles, each shown as a moving preview on the question screen, or
 | Neon | AI, apps, the internet, gaming |
 | Comic | Sport, myths, jokes, surprising mistakes |
 | Retro poster | Food, music, films, brands, culture |
+| 3D world | How machines, buildings and hidden things work, with a cartoon person who tries them out |
 | 3D studio | Product ads: your real pack spins, lands and splashes, with its ingredients flying around it |
 
 A product video can have music only, a voice with music, or a voice only. Pick one of six free tracks, which you can hear on the question screen, or add your own music file. The six tracks are made by the code, so there is no licence and no credit to give.

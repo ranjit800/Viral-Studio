@@ -62,7 +62,7 @@ async function keep(req, name) {
 }
 
 async function save({ logo, ...x }) {
-  if (!['explainer', 'lesson', 'product', 'bulk'].includes(x.kind)) throw new Error('The kind of video is missing.');
+  if (!['explainer', 'story', 'lesson', 'product', 'bulk'].includes(x.kind)) throw new Error('The kind of video is missing.');
   if (x.kind !== 'bulk' && (typeof x.topic !== 'string' || !x.topic)) throw new Error('The topic is missing.');
   await fs.mkdir(path.join(videos, 'assets'), { recursive: true });
   if (x.watermark?.image) {

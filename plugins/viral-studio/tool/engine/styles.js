@@ -97,6 +97,18 @@ export const STYLES = {
       night: { surface: '#1c1a24', colors: { ink: '#0d0c12', tomato: '#ff5a4d', sky: '#4a4560', sun: '#f3cf8a', plum: '#8f6fd6' }, map: { space: '#0d0c12', ocean: '#1c1a24', deep: '#1c1a24', land: '#4a4560', text: '#ffffff', halo: '#0d0c12' } },
     },
   },
+  // A small world in 3D, where people act and machines are cut open. How things work, made for world3d.js.
+  world: {
+    flat: true, font: 'Display', upper: false, size: 78, change: 'cut', grain: 0,
+    colors: { ink: '#14161c', paper: '#ffffff', tomato: '#ff5a3c', sky: '#2f8fe0', sun: '#ffd23f', mint: '#59c98f', plum: '#7b5bd6', skin: '#b97a50', hair: '#231815' },
+    map: { space: '#2f7fd0', ocean: '#6cb8ee', deep: '#6cb8ee', land: '#dfe9d2', line: '#14161c', relief: 0, text: '#14161c', halo: '#ffffff' },
+    surface: '#cfe6f2',
+    tones: {
+      day: {},
+      golden: { surface: '#ffd9b0', colors: { tomato: '#e8452c', sky: '#4a6fd0', sun: '#ffb52e', mint: '#7fc28a' }, map: { space: '#4a4f96', ocean: '#e8b58a', deep: '#e8b58a' } },
+      moon: { surface: '#1d2b52', colors: { tomato: '#ff6a55', sky: '#5aa9ff', sun: '#ffe07a', mint: '#6fe0c0' }, map: { space: '#0a1230', ocean: '#1d2b52', deep: '#1d2b52', land: '#3a4a78', text: '#ffffff', halo: '#0a1230' } },
+    },
+  },
   // Printed poster with warm stripes. Food, music, films, brands, nostalgia, culture.
   retro: {
     flat: true, font: 'Display', upper: false, size: 82, change: 'stripes', grain: 1.6,

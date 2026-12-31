@@ -114,6 +114,14 @@ Choose 5, 8 or 10 minutes on the question screen. The video is wide, for normal 
 - It uses much more of your Claude plan than a Short, because Claude draws every scene. On a small plan, start with 5 minutes. If you reach your limit, wait for the reset and say "continue my video". Finished chapters are kept.
 - The final render can take from ten minutes to an hour, depending on your computer. Keep it plugged in and awake.
 
+### 3D stories
+
+Choose **3D story** to show how a thing works or is built: a pump, a lock, a tunnel. The video is a small 3D world with a cartoon person. The ground and the machines are cut open, so that viewers see inside.
+
+- It is free. Everything is drawn on your own computer. No AI video service and no paid 3D program is used.
+- Drawing takes longer than for the other styles. On a computer without a strong graphics card, 30 seconds can take half an hour or more. Keep it plugged in and awake.
+- The look is a clean cartoon, not a film: people are simple, and rooms and grass look drawn, not photographed.
+
 ### Study videos
 
 Choose **Study video** and say what confuses people about the topic. For JavaScript, Claude runs the code to show the real result. For Python lessons, install Python first.

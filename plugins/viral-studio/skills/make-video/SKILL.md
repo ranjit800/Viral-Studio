@@ -1,6 +1,6 @@
 ---
 name: make-video
-description: Viral Studio. Makes narrated, animated videos: explainers, study videos with real code on screen, and product videos from real product photos, in English, Hindi or Bengali. Short and tall, or 5 to 10 minutes and wide, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio", "make ads for all products in this folder", or names Viral Studio, asks for an explainer, lesson, product promo, YouTube video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
+description: Viral Studio. Makes narrated, animated videos: explainers, 3D stories about how things work, study videos with real code on screen, and product videos from real product photos, in English, Hindi or Bengali. Short and tall, or 5 to 10 minutes and wide, with a cover image, titles, captions and hashtags. Use when the person says "create a video using my Viral Studio", "make ads for all products in this folder", or names Viral Studio, asks for an explainer, 3D story, lesson, product promo, YouTube video, Short, Reel or TikTok, wants to change one made here, or wants post details for one.
 ---
 
 # Make a video with Viral Studio
@@ -26,10 +26,11 @@ A new video starts with the question screen, not with questions in the chat. Aft
 - If their message already gives the topic and other choices and they want no questions, skip the screen, ask only for their view in one line, and use 30 seconds, the language they asked for or else English, that language's first voice, no logo, the style that fits the topic, its own colours and music for the rest.
 - If they pasted a list of answers from the screen, use that and don't open it again.
 - A person can also pick "Many products" on the normal screen. Then `kind` is `bulk`.
-- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; a YouTube video they like, if any, and what they like about it; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
+- If no browser can open on this computer, or they prefer the chat, ask in the chat one question at a time: kind (explainer, 3D story, study video or product video); topic; for a study video, who is learning; for a product, the facts on the pack and how they are connected to it (paid, gifted, their own, none); their own view; animation style; a YouTube video they like, if any, and what they like about it; their own pictures or clips; length (15, 30, 45 or 60 seconds, or 5, 8 or 10 minutes); language (English, Hindi or Bengali); for a product, music only, voice and music, or voice only; voice; logo or watermark and which top corner; colours; music (soft notes, one of the six tracks below, their own file, or none); where they will post; anything it must include. Use the AskUserQuestion tool for the choices.
 
 Using the answers:
 - `kind` goes in as it is. For `lesson` and `product`, read `${CLAUDE_PLUGIN_ROOT}/skills/make-video/kinds.md` before you write.
+- `kind: "story"` is a 3D story. Read `${CLAUDE_PLUGIN_ROOT}/skills/make-video/world.md` before you write. `cast` says who is in it: `auto`, `woman`, `man`, `builder` or `none`. In `video.json` use `"kind": "story"` and `"style": "world"`.
 - `angle` is the person's own view, and the video is built around it. Correct their spelling, translate Hinglish, and keep their meaning. If it is empty, ask once in the chat: what do they think, or what have they seen themselves? If they have none, suggest three views and let them pick one. Put it in `angle` with `"from": "person"` if they gave or picked it, or `"claude"` if they left it to you. If the facts say their view is wrong, tell them, and offer the closest view that is true.
 - `format` goes in as it is. For `long`, see "Long videos".
 - `style` goes in as it is. If it is `auto`, or missing from pasted answers, pick the style from the table below and say which one when you show the script. If they picked one that doesn't suit the topic, use it anyway.
@@ -89,6 +90,7 @@ The video must look like its topic. A viewer with the sound off should know what
 | People, true stories, crime, mysteries, companies, money, news | `dossier` | Real photos, typed notes, documents, red marker, stamps, string |
 | Body, mind, food, animals, nature, everyday science | `cut` | The thing itself, drawn large, and what happens inside it |
 | Machines, technology, space, buildings, numbers | `blueprint` | Line drawings that build up, cutaways, notes with leader lines, counting numbers |
+| How a machine, a building or something hidden works, told with people | `world` | A small 3D world, cut open where the story needs it. See `world.md` |
 | Lessons, maths, study tips, how-to | `chalk` | Chalk drawings that build up step by step, sums, labelled diagrams |
 | AI, apps, the internet, gaming, the future | `neon` | Glowing outlines, networks, screens, signals that travel |
 | Sport, myths, jokes, surprising mistakes | `comic` | Big characters and objects with thick outlines, bursts, speed lines |
@@ -179,10 +181,10 @@ Results are in `videos/<name>/out/`.
 - Use `P` from the kit for places on the screen, because the picture is wide: `P.x`, `P.y`, `P.w` and `P.h` give the part above the captions.
 
 ## Script file
-- `kind`: `explainer` (the default), `lesson` or `product`. `angle`: `{ "text", "from" }`. `structure`, `tone` and `sources`: see above.
+- `kind`: `explainer` (the default), `story`, `lesson` or `product`. `angle`: `{ "text", "from" }`. `structure`, `tone` and `sources`: see above.
 - `motion`: only for product ads in `studio`: `slam`, `splash`, `float`, `spotlight`, `stage`, `tiles`, `sticker` or `carousel`. Pick what suits the product. See `kinds.md`.
 - `reference`: what you took from a YouTube video the person likes. See "A reference video".
-- `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`. `studio` has `sunlit`, `fresh`, `night`.
+- `tone`: `atlas` has `day`, `night`, `vintage`. `dossier` has `cork`, `steel`, `felt`. `cut` has `bright`, `garden`, `dusk`. `blueprint` has `blue`, `chalk`, `paper`. `chalk` has `green`, `black`, `blue`. `neon` has `violet`, `acid`, `ember`. `comic` has `sunny`, `hero`, `candy`. `retro` has `cream`, `teal`, `mustard`. `studio` has `sunlit`, `fresh`, `night`. `world` has `day`, `golden`, `moon`.
 - `beats[].say` is what the voice says. `hold` adds a pause in seconds.
 - `sfx`: `hum`, `whoosh`, `pop`, `clap`, `boom`, `riser`, `splash`, `tick` or `shine`. Times are `beat`, `beat.end` or `beat:word`, with an optional `+0.3`. `until` is for `hum`. Whooshes between scenes are automatic, except in `studio` and without a voice.
 - `music`: `true` for soft notes, `false` for none, a track, or a file such as `"assets/song.mp3"`. Tracks: `pop` (sunny, 120 beats a minute), `house` (warm, 122), `tropical` (marimba, 104), `hype` (hard, 140), `lofi` (slow, 84), `luxe` (calm, 92). They are made by the tool, so nothing needs a licence. `drop` is the moment the drums come in, such as `"spf"`, and `calm` lists spans without drums: `[["feel", "feel.end"]]`. A track goes down under the voice by itself. `musicGain` changes how loud it is.
@@ -191,7 +193,7 @@ Results are in `videos/<name>/out/`.
 - `language`: `en` (the default), `hi` or `bn`.
 - `voice`: English `af_heart`, `af_bella`, `af_sarah`, `af_nicole` (whisper), `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep), `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`. Hindi `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`. Bengali `bn_15` and `bn_12` (women), `bn_0` and `bn_9` (men). The first Bengali video downloads 77 MB, and the post text gets a credit line for the voice by itself. Keep it: the licence asks for it.
 - `speed` changes how fast the voice talks. 1 is normal; stay between 0.9 and 1.15.
-- `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic`, `retro` or `studio`.
+- `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic`, `retro`, `studio` or `world`.
 - `captions`: `false` hides the captions. Use it only when the scenes themselves show the words.
 - `media`: the person's own files, such as `["assets/shop.jpg"]`. The command prints a NOTE for any that no scene uses.
 - `borders`: `india` (the default) draws India's outline as the Government of India does. `world` draws the lines of control. Crimea is part of Ukraine in both, as in the UN General Assembly resolutions.

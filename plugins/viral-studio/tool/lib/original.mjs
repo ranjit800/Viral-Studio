@@ -84,7 +84,7 @@ export async function compare(videos, name, video, code, still = [], run = []) {
   // Its own story and view
   if (!video.angle?.text || words(video.angle.text).length < 6) fix.push('It has no point of view. Put the view this video argues for in "angle": { "text": "...", "from": "person" }. Ask the person for theirs.');
   else if (video.angle.from !== 'person') think.push('The point of view is not the person\'s own. Ask them once more what they think, or what they have seen themselves.');
-  const kind = video.kind ?? 'explainer', shapes = SHAPES[kind]; if (!shapes) throw new Error(`kind is ${Object.keys(SHAPES).join(', ')}`);
+  const kind = video.kind === 'story' ? 'explainer' : video.kind ?? 'explainer', shapes = SHAPES[kind]; if (!shapes) throw new Error(`kind is ${Object.keys(SHAPES).join(', ')}`);
   if (!shapes[video.structure]) fix.push(`Set "structure" to the shape of the story: ${Object.keys(shapes).join(', ')}.`);
   if (kind === 'explainer' && (video.sources?.length ?? 0) < 2) fix.push('List at least two web pages you checked in "sources".');
   if (kind === 'lesson') { if (!video.sources?.length) fix.push('List the official documentation you checked in "sources".'); if (/terminal\(/.test(code) && !/\.rows\b/.test(code)) fix.push('The output on screen is typed by hand. Put the code in code/, run "code", and show snippet(...).rows.'); }

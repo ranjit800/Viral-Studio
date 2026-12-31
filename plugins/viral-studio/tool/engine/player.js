@@ -166,6 +166,7 @@ function captions(time) {
     else if (T.name === 'chalk') { ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.lineWidth = size * 0.2; ctx.strokeText(say(w.w), x, y + size * 0.05); if (on) { ctx.strokeStyle = C.sun; ctx.lineWidth = size * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 4, y + size * 0.52); ctx.quadraticCurveTo(x + w.m / 2, y + size * 0.6, x + w.m - 4, y + size * 0.5); ctx.stroke(); } ctx.fillStyle = on ? C.sun : C.paper; }
     else if (T.name === 'neon') { ctx.shadowColor = on ? C.tomato : C.sky; ctx.shadowBlur = on ? 38 : 16; ctx.fillStyle = on ? C.sun : C.paper; }
     else if (T.name === 'studio') { kit.shadow(ctx, 20, 3, 'rgb(60 20 0 / .55)'); ctx.fillStyle = C.paper; ctx.globalAlpha = time >= w.start - 0.04 ? 1 : 0.45; }
+    else if (T.name === 'world') { ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.lineWidth = size * 0.2; kit.shadow(ctx, 14, 6, 'rgb(0 0 0 / .4)'); ctx.strokeText(say(w.w), x, y + size * 0.045); kit.noShadow(ctx); ctx.fillStyle = on ? C.sun : C.paper; }
     else ctx.fillStyle = on ? C.sun : C.paper;
     ctx.fillText(say(w.w), x, y + size * (T.name === 'dossier' ? 0.11 : 0.045)); kit.noShadow(ctx); ctx.globalAlpha = 1; x += w.m + space;
   } });

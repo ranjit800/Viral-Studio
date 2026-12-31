@@ -1,0 +1,88 @@
+{
+  "title": "How a hand pump lifts water from 40 metres down",
+  "kind": "explainer",
+  "style": "world",
+  "tone": "day",
+  "structure": "mystery",
+  "length": 30,
+  "voice": "am_michael",
+  "music": "lofi",
+  "musicGain": 0.7,
+  "angle": {
+    "text": "The clever part of a hand pump is not the handle. It is that the pump hides at the bottom of the well.",
+    "from": "claude"
+  },
+  "sources": [
+    "https://akvopedia.org/wiki/India_Mark_2_and_3",
+    "https://en.wikipedia.org/wiki/India_Mark_II",
+    "https://chem.libretexts.org/Courses/Prince_Georges_Community_College/CHEM_1010:_General_Chemistry_(Miller)/05:_Gases/5.01:_Water_from_Wells-_Atmospheric_Pressure_at_Work"
+  ],
+  "beats": [
+    {
+      "id": "open",
+      "say": "Push this handle, and water climbs forty metres. But nobody can suck water that high.",
+      "sfx": [
+        {
+          "at": "open:climbs",
+          "type": "whoosh",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "limit",
+      "say": "When you suck, the air outside does the pushing. And air gives up at about ten metres.",
+      "sfx": [
+        {
+          "at": "limit:gives",
+          "type": "boom",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "trick",
+      "say": "So the real pump hides at the bottom, under the water.",
+      "sfx": [
+        {
+          "at": "trick:hides",
+          "type": "splash",
+          "gain": 0.35
+        }
+      ]
+    },
+    {
+      "id": "lift",
+      "say": "Handle down, the piston goes up. Its valve is shut, so it carries the water on its back.",
+      "sfx": [
+        {
+          "at": "lift:shut",
+          "type": "clap",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "drop",
+      "say": "Handle up, the valve opens, and the piston slips down for more.",
+      "sfx": [
+        {
+          "at": "drop:opens",
+          "type": "pop",
+          "gain": 0.4
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "say": "Every push adds a little, until it spills out on top. You never sucked it up. You lifted it.",
+      "sfx": [
+        {
+          "at": "end:spills",
+          "type": "splash",
+          "gain": 0.4
+        }
+      ]
+    }
+  ]
+}
