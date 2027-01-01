@@ -82,8 +82,8 @@ export async function compare(videos, name, video, code, still = [], run = []) {
   const all = await past(videos), me = all.findIndex((v) => v.name === name), older = me < 0 ? all : all.slice(0, me), before = [...older.filter((v) => !run.includes(v.name)), ...(await together(videos, run, all))], last = before.at(-1), fix = [], think = [];
   const text = spoken(video), w = words(text), now = entry(name, video, '');
   // Its own story and view
-  if (!video.angle?.text || words(video.angle.text).length < 6) fix.push('It has no point of view. Put the view this video argues for in "angle": { "text": "...", "from": "person" }. Ask the person for theirs.');
-  else if (video.angle.from !== 'person') think.push('The point of view is not the person\'s own. Ask them once more what they think, or what they have seen themselves.');
+  if (!video.angle?.text || words(video.angle.text).length < 6) fix.push('It has no point of view. Put the view this video argues for in "angle": { "text": "...", "from": "person" }. If the person gave none, research the topic and choose one, with "from": "claude".');
+  else if (video.angle.from !== 'person') think.push('You chose the point of view yourself. Say it in one line when you show the video, so that the person can change it.');
   const kind = video.kind === 'story' ? 'explainer' : video.kind ?? 'explainer', shapes = SHAPES[kind]; if (!shapes) throw new Error(`kind is ${Object.keys(SHAPES).join(', ')}`);
   if (!shapes[video.structure]) fix.push(`Set "structure" to the shape of the story: ${Object.keys(shapes).join(', ')}.`);
   if (kind === 'explainer' && (video.sources?.length ?? 0) < 2) fix.push('List at least two web pages you checked in "sources".');

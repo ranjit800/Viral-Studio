@@ -63,8 +63,8 @@ export const scenes = {
     D.label(c, 'Piston', [0.1, LOW + 0.16 + 0.35 * STROKE, Z + 0.15], [840, 640], go(t, at('under'), 0.35), { on: C.sun, size: 58 });
   },
   lift(c, { t, dur, at }) {
-    const a = at('piston'), k = ease.inOut(clamp((t - a) / (at('valve') - a + 0.2))), n = at('carries'), k2 = t > n - 0.45 ? ease.inOut(clamp((t - n + 0.45) / 0.45)) : 0, k3 = ease.inOut(clamp((t - n) / 1.3)); const s = t < n - 0.45 ? k : t < n ? 1 - k2 : k3;
-    set(t, { s, open: t > n - 0.45 && t < n ? 1 : 0, lifted: t < n - 0.45 ? k * STROKE : STROKE * (1 + (t >= n ? k3 : 0)), up: go(t, a, 0.3) * (1 - go(t, at('valve'), 0.3)) + go(t, n, 0.3) });
+    const a = at('piston'), n = at('carries'), s = ease.inOut(clamp((t - a) / (at('back') - a + 0.3))); // one slow stroke, all the way through the line
+    set(t, { s, open: 0, lifted: STROKE * (1 + s), up: go(t, a, 0.3) * (1 - go(t, at('back') + 0.2, 0.3)) });
     film(c, D.shot(t, [[0, [0.35, -7.4, 2.4], [0, -8.0, Z], 42], [at('valve'), [-0.4, -7.15, 2.1], [0, -7.85, Z], 42], [dur, [-0.75, -6.95, 2.15], [0, -7.78, Z], 42]]));
     D.label(c, 'Valve shut', [0.09, LOW + 0.16 + s * STROKE + 0.08, Z + 0.05], [845, 620], go(t, at('shut'), 0.3) * (1 - go(t, n - 0.5, 0.15)), { on: C.tomato, ink: '#fff' }); D.label(c, 'Water it carries', [-0.06, LOW + 0.16 + s * STROKE + 0.26, Z + 0.01], [270, 380], go(t, n, 0.3));
   },

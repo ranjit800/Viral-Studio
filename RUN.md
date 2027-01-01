@@ -10,7 +10,7 @@ Pick one way to use it: **Claude Code in a terminal** or **VS Code**. Both use t
 | Node.js 20 or newer | [nodejs.org](https://nodejs.org), the LTS version | Free |
 | Chrome or Edge | Windows already has Edge | Free |
 | A computer | Windows 10 (1809) or newer, macOS 13 or newer, or Linux, with 4 GB of memory or more | |
-| Internet and disk space | About 2 GB free. The first video downloads about 200 MB of voice files, the natural English voices about 660 MB more, and the first Bengali video about 77 MB more | Free |
+| Internet and disk space | About 2 GB free. The first video downloads about 200 MB of voice files, the natural English voices about 660 MB more, the natural Hindi voices about 930 MB more, and the first Bengali video about 77 MB more | Free |
 
 You do not need an API key, a voice service or a video editor. FFmpeg is installed for you.
 
@@ -88,7 +88,7 @@ node --version
 ## 4. What happens next
 
 1. Claude sets up the tool. The first time takes a few minutes.
-2. The **question screen** opens in your browser. Answer the questions, pick an animation style from the moving previews, add your own pictures or clips if you have any, and click **Make my video**. If it doesn't open, use the link Claude shows you.
+2. The **question screen** opens in your browser. Answer the questions, pick an animation style from the moving previews, add your own pictures or clips if you have any, and click **Make my video**. If you leave your own view empty, or write "research karle", Claude researches the topic and chooses a view by itself. If it doesn't open, use the link Claude shows you.
 3. Go back to the chat. Claude shows you the script. Say yes, or say what to change.
 4. Claude draws the scenes and makes the video.
 5. Your files are in `videos/<name>/out/`: the video, `cover.jpg`, `subtitles.srt` and `post.txt`.

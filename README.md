@@ -39,7 +39,7 @@ Every product ad gets its own colours, taken from the photo of the pack, and one
 
 **Many products at once:** say *"Make ads for all products in this folder using my Viral Studio"*. The question screen opens with one card for each photo it finds. Add photos there if the folder has none, choose the sound, language, motion and logo once for all, and Claude writes one ad for each, shows you all the scripts together, then renders them one after another.
 
-Three languages, with 25 voices: English (17, five of them natural storytellers, two with Indian English), Hindi (4) and Bengali (4). The voice, captions, cover and post text all use the language you pick.
+Three languages, with 28 voices: English (17, five of them natural, two with Indian English), Hindi (7, three of them natural) and Bengali (4). The voice, captions, cover and post text all use the language you pick.
 
 There is no fee per video. It runs on your own computer, and Claude's work uses your normal Claude plan.
 
@@ -63,7 +63,8 @@ On Claude Code 2.1.275 or later, one line installs it:
 ## Built with
 
 - Voice and export: Kokoro-82M (Apache 2.0), eSpeak NG for Hindi and Bengali (GPL), Whisper word timing (MIT), playwright-core (Apache 2.0), FFmpeg (GPL)
-- Natural English voices: Chatterbox and Chatterbox Turbo by Resemble AI (MIT), with speakers who gave their recordings away as CC0 (Kyutai voice donations and LibriVox)
+- Natural voices: Chatterbox, Chatterbox Multilingual and Chatterbox Turbo by Resemble AI (MIT), with speakers who gave their recordings away as CC0 (Kyutai voice donations and LibriVox)
+- Rohan and Meera (Hindi): from the Indic TTS Database, copyright 2016 TTS Consortium, TDIL, Meity, represented by Hema A Murthy and S Umesh, IIT Madras (CC BY 4.0). A credit line is added to the post text
 - Bengali voice: Piper bn_BD-google-medium, trained on Google OpenSLR 37 (CC BY-SA 4.0) and CMU INDIC. A credit line is added to the post text
 - 3D: three.js (MIT). Making small product photos sharper: Swin2SR (Apache 2.0)
 - Maps: Natural Earth (public domain), NASA relief (public domain), d3-geo and topojson-client (ISC)

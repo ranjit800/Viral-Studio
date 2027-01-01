@@ -125,10 +125,11 @@ const VOICES = {
   af_heart: ['Heart', 'Woman, American, warm'], af_bella: ['Bella', 'Woman, American, lively'], af_sarah: ['Sarah', 'Woman, American, clear'], af_nicole: ['Nicole', 'Woman, American, whisper'],
   am_michael: ['Michael', 'Man, American, calm'], am_fenrir: ['Fenrir', 'Man, American, strong'], am_puck: ['Puck', 'Man, American, upbeat'], am_onyx: ['Onyx', 'Man, American, deep'],
   bf_emma: ['Emma', 'Woman, British'], bf_isabella: ['Isabella', 'Woman, British'], bm_george: ['George', 'Man, British'], bm_fable: ['Fable', 'Man, British'],
+  story_rohan: ['Rohan', 'Natural. Man, Hindi'], story_meera: ['Meera', 'Natural. Woman, Hindi'], story_dev: ['Dev', 'Natural. Man, Hindi'],
   hf_alpha: ['Alpha', 'Woman, Hindi'], hf_beta: ['Beta', 'Woman, Hindi'], hm_omega: ['Omega', 'Man, Hindi'], hm_psi: ['Psi', 'Man, Hindi'],
   bn_15: ['Mitali', 'Woman, Bengali'], bn_12: ['Rumi', 'Woman, Bengali'], bn_0: ['Arif', 'Man, Bengali'], bn_9: ['Sajal', 'Man, Bengali'],
 };
-const langOf = (v) => v.startsWith('bn_') ? 'bn' : v[0] === 'h' ? 'hi' : 'en', voicesIn = (l) => Object.keys(VOICES).filter((v) => langOf(v) === l);
+const langOf = (v) => v.startsWith('bn_') ? 'bn' : /^(h[fm]_|story_(rohan|meera|dev)$)/.test(v) ? 'hi' : 'en', voicesIn = (l) => Object.keys(VOICES).filter((v) => langOf(v) === l);
 const fitVoice = () => { if (!LANGS[a.language]) a.language = 'en'; if (!VOICES[a.voice] || langOf(a.voice) !== a.language) a.voice = voicesIn(a.language)[0]; };
 const TUNES = { pop: ['Sunny pop', 'Bright and quick'], house: ['Summer house', 'Warm, made to move'], tropical: ['Beach marimba', 'Light and playful'], hype: ['Hard and loud', 'Deep bass, for a big entrance'], lofi: ['Slow and warm', 'Relaxed, for daily routines'], luxe: ['Calm and rich', 'Perfume, watches, skincare'] };
 const LOOKS = { atlas: ['Map', 'Places, politics, history, trade'], dossier: ['Case file', 'True stories, people, mysteries, money'], cut: ['Paper', 'Body, mind, nature, daily life'], blueprint: ['Blueprint', 'Machines, tech, space, buildings'],
@@ -193,9 +194,9 @@ const ALL = [
     ok: () => a.facts.trim().length > 9 || 'Add at least one fact from the pack.', say: () => a.facts },
   { id: 'link', name: 'Connection', only: 'product', bg: '#ffbd2e', fg: '#1b1a2e', h: 'How do you know this product?', help: 'Viewers must be told when a video is an ad. The label is put in a corner for you, and in the post text.',
     html: () => opts('link', Object.entries(LINKS).map(([v, x]) => [v, ...x])) + '<p class="warn" id="warn" role="alert"></p>', ok: () => Boolean(a.link) || 'Pick one. It decides the label on the video.', say: () => LINKS[a.link]?.[0] ?? '' },
-  { id: 'angle', name: 'Your view', not: 'bulk', bg: '#5b3a8c', fg: '#fff', h: () => VIEW[a.kind][0], help: () => VIEW[a.kind][1],
+  { id: 'angle', name: 'Your view', not: 'bulk', bg: '#5b3a8c', fg: '#fff', h: () => VIEW[a.kind][0], help: () => `${VIEW[a.kind][1]} ${a.kind === 'product' ? 'Leave it empty and Claude writes one from the facts on the pack.' : 'Leave it empty and Claude does the research and chooses a strong view.'}`,
     html: () => `<textarea id="angle" data-k="angle" maxlength="1500" aria-label="Your view" placeholder="${esc(VIEW[a.kind][2])}">${esc(a.angle)}</textarea><p class="warn" id="warn" role="alert"></p>`,
-    ok: () => a.angle.trim().split(/\s+/).length >= 4 || nudged || (nudged = true, 'One honest sentence is enough. If you leave it empty, Claude will ask you in the chat.'), say: () => a.angle || 'Claude will ask' },
+    say: () => a.angle || (a.kind === 'product' ? 'Claude writes it from the pack' : 'Claude does the research') },
   { id: 'cast', name: 'Person', only: 'story', bg: '#1f6f78', fg: '#fff', h: 'Who is in the story?', help: 'A cartoon person who tries it out, so that viewers see how it is used. Everything is made on your own computer, for free.',
     html: () => opts('cast', Object.entries(CAST).map(([v, x]) => [v, ...x])), say: () => CAST[a.cast][0] },
   { id: 'style', name: 'Style', not: 'bulk', when: () => a.kind !== 'story', bg: '#1f6f78', fg: '#fff', h: 'Which animation style?', help: 'These are short clips of each one. The drawings themselves will be about your topic.',
@@ -217,7 +218,7 @@ const ALL = [
     html: () => opts('language', Object.entries(LANGS).map(([v, [n, d]]) => [v, n, d])), say: () => LANGS[a.language][0] },
   { id: 'sound', name: 'Sound', when: ad, bg: '#ef4b35', fg: '#fff', h: 'Should a voice explain it?', help: 'Many product ads have no voice: big words, quick cuts and music. A voice can explain more.',
     html: () => opts('sound', [['music', 'Music only', 'Words on the screen, cut to the beat'], ['both', 'Voice and music', 'The voice explains, music underneath'], ['voice', 'Voice only', 'With sound effects, no music']]) + '<p class="warn" id="warn" role="alert"></p>', ok: () => a.sound !== 'music' || bulk() || !long() || 'A long video needs a voice. Pick a Short to use music only.', say: () => ({ music: 'Music only, no voice', both: 'Voice and music', voice: 'Voice only' })[a.sound] },
-  { id: 'voice', name: 'Voice', when: () => !ad() || a.sound !== 'music', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: () => a.language === 'en' ? 'Tap Listen to hear each voice. Natural voices sound most like a person. The first one downloads about 660 MB, and a video takes a little longer.' : 'Tap Listen to hear each voice.',
+  { id: 'voice', name: 'Voice', when: () => !ad() || a.sound !== 'music', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: () => a.language !== 'bn' ? `Tap Listen to hear each voice. Natural voices sound most like a person. The first one downloads about ${a.language === 'hi' ? 930 : 660} MB, and a video takes a little longer.` : 'Tap Listen to hear each voice.',
     html: () => opts('voice', voicesIn(a.language).map((v) => [v, ...VOICES[v]]).map(([v, n, d]) => [v, n, d, `<br><button type="button" class="hear" data-hear="${v}" aria-label="Listen to ${n}">Listen</button>`])), say: () => VOICES[a.voice].join(', ') },
   { id: 'mark', name: 'Logo', bg: '#a9dcc3', fg: '#1b1a2e', h: 'Add your logo or name?', help: 'It stays in a top corner for the whole video.',
     html: () => opts('mark', [['none', 'No thanks'], ['text', 'My name', 'Or your @handle'], ['logo', 'My logo', 'PNG or JPG']])
@@ -244,7 +245,7 @@ let steps = [];
 const setKind = () => { if (bulk()) { if (a.music !== 'auto' && !TUNES[a.music]) a.music = 'auto'; } else if (a.kind === 'product' ? a.music !== 'own' && !TUNES[a.music] : a.music === 'own' && !a.song) a.music = a.kind === 'product' ? 'pop' : 'on'; steps = ALL.filter((s) => (!s.only || s.only === a.kind) && s.not !== a.kind && (!s.when || s.when())); };
 const text = (x) => typeof x === 'function' ? x() : x;
 const long = () => a.length >= 300;
-let waiting; let turn = 0, i = 0, seen = 0, done = false, nudged = false, lengthSet = false; const player = new Audio();
+let waiting; let turn = 0, i = 0, seen = 0, done = false, lengthSet = false; const player = new Audio();
 
 function preview() {
   const r = document.documentElement.style, own = a.palette === 'brand', words = ((!bulk() && a.topic.trim()) || (ad() ? 'Your product here' : 'Your topic goes here')).split(/\s+/), hit = Math.max(0, words.length - 2);

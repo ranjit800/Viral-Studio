@@ -1,6 +1,7 @@
-// The natural storytellers: Chatterbox by Resemble AI (MIT), run on this computer with onnxruntime. English only.
+// The natural storytellers: Chatterbox by Resemble AI (MIT), run on this computer with onnxruntime.
+// English has its own model. Hindi uses the many-language one.
 // Each file in lib/storytellers/ holds what the model needs to know about one speaker, worked out once from a
-// recording its speaker gave away as CC0. So the part of the model that listens to recordings is not downloaded.
+// recording that may be used for this (see README.md). So the part of the model that listens to recordings is not downloaded.
 import fs from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import path from 'node:path';
@@ -8,9 +9,10 @@ import { Readable } from 'node:stream';
 import { pipeline as pipe } from 'node:stream/promises';
 
 // The part that turns the model's sound codes into a voice comes from Chatterbox Turbo: it takes the same codes, is half the size and five times as fast.
-const CORE = 'onnx-community/chatterbox-ONNX', TURBO = 'ResembleAI/chatterbox-turbo-ONNX', FILES = [
-  [CORE, 'tokenizer.json'], [CORE, 'tokenizer_config.json'], [CORE, 'onnx/embed_tokens.onnx'], [CORE, 'onnx/embed_tokens.onnx_data', 61640704],
-  [CORE, 'onnx/language_model_q4.onnx'], [CORE, 'onnx/language_model_q4.onnx_data', 353621248],
+const TURBO = 'ResembleAI/chatterbox-turbo-ONNX', CORES = { en: ['onnx-community/chatterbox-ONNX', 61640704], hi: ['onnx-community/chatterbox-multilingual-ONNX', 68390912] };
+const filesOf = ([core, words]) => [
+  [core, 'tokenizer.json'], [core, 'tokenizer_config.json'], [core, 'onnx/embed_tokens.onnx'], [core, 'onnx/embed_tokens.onnx_data', words],
+  [core, 'onnx/language_model_q4.onnx'], [core, 'onnx/language_model_q4.onnx_data', 353621248],
   [TURBO, 'onnx/conditional_decoder_q4.onnx'], [TURBO, 'onnx/conditional_decoder_q4.onnx_data', 246397384],
 ];
 const START = 6561, STOP = 6562, SILENCE = 4299, LAYERS = 30, HEADS = 16, DIM = 64;
@@ -37,9 +39,10 @@ async function get(url, file, bytes) {
   throw new Error(`Could not download the storyteller voice (${error.message}). Check the internet connection and run the same command again. It goes on where it stopped.`);
 }
 
-let model;
-async function load(models) {
-  if (model) return model;
+const ready = {};
+async function load(models, language) {
+  if (ready[language]) return ready[language];
+  const CORE = CORES[language][0], FILES = filesOf(CORES[language]);
   const at = (repo, f) => path.join(models ?? 'models', repo, f), ort = (await import('onnxruntime-node')).default;
   let missing = 0; for (const [repo, f, bytes = 0] of FILES) if (bytes && (await size(at(repo, f))) !== bytes) missing += bytes;
   if (missing) console.log(`  downloading the storyteller voice, ${Math.round(missing / 1e6)} MB, the first time only`);
@@ -49,7 +52,7 @@ async function load(models) {
   const tokens = new Tok(await json('tokenizer.json'), await json('tokenizer_config.json'));
   const open = (repo, f) => ort.InferenceSession.create(at(repo, `onnx/${f}.onnx`), { logSeverityLevel: 3 });
   const embed = await open(CORE, 'embed_tokens'), talk = await open(CORE, 'language_model_q4'), decode = await open(TURBO, 'conditional_decoder_q4');
-  return (model = { ort, tokens, embed, talk, decode });
+  return (ready[language] = { ort, tokens, embed, talk, decode });
 }
 
 const people = {};
@@ -65,9 +68,10 @@ async function person(name) {
 }
 
 /** Says one or two sentences. The same text, voice and try always give the same sound. */
-export async function tell(text, { speaker, feeling = 0.6, seed = 1 }, models) {
-  const { ort, tokens, embed, talk, decode } = await load(models), who = await person(speaker), T = ort.Tensor;
-  const ids = Array.from(tokens(text).input_ids.data, Number), exaggeration = new T('float32', [feeling], [1]);
+export async function tell(text, { speaker, language = 'en', feeling = 0.6, seed = 1 }, models) {
+  const { ort, tokens, embed, talk, decode } = await load(models, language), who = await person(speaker), T = ort.Tensor;
+  // The Hindi word list does not name its own start and stop marks, so they are added here.
+  const ids = language === 'en' ? Array.from(tokens(text).input_ids.data, Number) : [6563, 255, ...Array.from(tokens(`[${language}]${text.toLowerCase().normalize('NFKD').replace(/\s+/g, '[SPACE]')}`, { add_special_tokens: false }).input_ids.data, Number), 0, START, START], exaggeration = new T('float32', [feeling], [1]);
   const look = async (list, places) => (await embed.run({ input_ids: new T('int64', BigInt64Array.from(list, BigInt), [1, list.length]), position_ids: new T('int64', BigInt64Array.from(places, BigInt), [1, list.length]), exaggeration })).inputs_embeds;
   let s = seed >>> 0; const chance = () => { s = (s + 0x6d2b79f5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const first = await look(ids, ids.map((id, i) => (id >= START ? 0 : i - 1))), c = who.audio_features, width = c.dims[2];

@@ -34,7 +34,7 @@ const mark = video.watermark;
 if (mark && !mark.text === !mark.image) throw new Error('watermark needs either "text" or "image"');
 if (mark?.image) await fs.access(path.join(dir, mark.image)).catch(() => { throw new Error(`The logo is missing: ${path.join(dir, mark.image)}`); });
 const credits = JSON.parse(await fs.readFile(path.join(dir, 'credits.json'), 'utf8').catch(() => '[]'));
-const details = post && checkPost({ long, ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits, voiceCredit: voiceOf(video).model?.credit });
+const details = post && checkPost({ long, ...JSON.parse(await fs.readFile(path.join(dir, 'post.json'), 'utf8')), credits, voiceCredit: voiceOf(video).credit });
 await modelsIn(path.join(root, '..', 'models'));
 const bin = await ffmpegPath();
 

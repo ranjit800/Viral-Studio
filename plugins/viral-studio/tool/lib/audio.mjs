@@ -37,16 +37,18 @@ async function speak(text, { voice, speed, feeling, info }, cacheDir) {
 async function story(text, { voice, feeling, info }, cacheDir) {
   const key = crypto.createHash('sha1').update(JSON.stringify(['story-1', text, voice, feeling])).digest('hex').slice(0, 16), file = path.join(cacheDir, `${key}.f32`);
   try { const b = await fs.readFile(file); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch {}
-  const words = text.split(/\s+/); let best;
-  for (let n = 0; n < 4 && !(best?.score >= 0.999); n++) {
-    const clip = level(trim(await tell(text, { speaker: info.speaker, feeling, seed: parseInt(key.slice(0, 7), 16) + n }, models)));
-    const heard = (await hear(clip)).map((h) => h[0]), pace = text.length / (clip.length / RATE); let k = 0, got = 0;
-    for (const w of words) { const j = heard.findIndex((h, i) => i >= k && i < k + 4 && alike(h, plain(w))); if (j >= 0) { k = j + 1; got++; } }
+  const words = text.split(/\s+/), { language } = info, enough = language === 'en' ? 0.999 : 0.8; let best; // the Hindi listener makes small mistakes of its own
+  for (let n = 0; n < 4 && !(best?.score >= enough); n++) {
+    const clip = level(trim(await tell(text, { speaker: info.speaker, language, feeling, seed: parseInt(key.slice(0, 7), 16) + n }, models), 0.09));
+    const heard = (await hear(clip, language)).map((h) => h[0]), pace = text.length / (clip.length / RATE); let k = 0, got = 0;
+    if (language === 'en') { for (const w of words) { const j = heard.findIndex((h, i) => i >= k && i < k + 4 && alike(h, plain(w))); if (j >= 0) { k = j + 1; got++; } } got /= words.length; }
+    else got = overlap(bones(words.filter((w) => /[\u0900-\u097f]/.test(w)).map(plain).join('')), bones(heard.join('')));
+    const first = plain(words[0]), extra = heard.length > 1 && !alike(heard[0], first) && alike(heard[1], first); // a stray sound before the line starts
     // Too fast means a part is missing. Too slow, or many more words than the text has, means it went on talking.
-    const score = got / words.length - (pace > 24 || pace < 8 ? 0.5 : 0) - Math.max(0, heard.length - words.length - 1) * 0.05;
+    const score = got - (pace > 24 || pace < 8 ? 0.5 : 0) - Math.max(0, heard.length - words.length - (language === 'en' ? 1 : 5)) * 0.05 - (extra ? 0.15 : 0);
     if (!best || score > best.score) best = { score, clip };
   }
-  if (best.score < 0.8) console.log(`  LISTEN to this line, it may be unclear: "${text}"`);
+  if (best.score < (language === 'en' ? 0.8 : 0.7)) console.log(`  LISTEN to this line, it may be unclear: "${text}"`);
   await fs.mkdir(cacheDir, { recursive: true });
   await fs.writeFile(file, Buffer.from(best.clip.buffer, best.clip.byteOffset, best.clip.byteLength));
   return best.clip;
@@ -61,33 +63,45 @@ function level(a) {
 
 const SMALL = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const digits = (w) => TENS[w] ? String(TENS[w]) : SMALL.includes(w) ? String(SMALL.indexOf(w)) : w;
+// Hindi: only the consonants count, without breath or the exact place of the tongue, because the listener often spells those wrong.
+const SAME = { ख: 'क', घ: 'ग', छ: 'च', झ: 'ज', ठ: 'त', ट: 'त', थ: 'त', ढ: 'द', ड: 'द', ध: 'द', फ: 'प', भ: 'ब', ण: 'न', ञ: 'न', ङ: 'न', श: 'स', ष: 'स' };
+const bones = (w) => [...w.normalize('NFKD')].filter((c) => !/[\p{M}]/u.test(c)).map((c) => SAME[c] ?? (/[\u0904-\u0914]/.test(c) ? 'अ' : c)).join('');
+const NUMBER = /^(शून्य|एक|दो|तीन|चार|पा[ँं]च|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|.*(रह|ीस|तीस|लीस|चास|पन|साठ|सठ|त्तर|स्सी|ासी|ब्बे|नवे)|सौ|हज़ार|हजार|लाख|करोड़)$/;
+/** How much of the first text is in the second, in the same order, from 0 to 1. Hindi words are often split or joined in another place, so this looks at letters. */
+function overlap(a, b) {
+  let row = new Array(b.length + 1).fill(0);
+  for (const x of a) { const next = [0]; for (let j = 1; j <= b.length; j++) next[j] = x === b[j - 1] ? row[j - 1] + 1 : Math.max(row[j], next[j - 1]); row = next; }
+  return a.length ? row[b.length] / a.length : 1;
+}
 /** The same word, or close enough: 40 for forty, meters for metres, and small slips in long or unusual words. */
 function alike(a, b) {
-  a = digits(a); b = digits(b); if (a === b) return true;
+  if (/[\u0900-\u097f]/.test(b)) { if (/^\d/.test(a)) return NUMBER.test(b); a = bones(a); b = bones(b); } else { a = digits(a); b = digits(b); }
+  if (a === b) return true;
   const most = Math.floor(Math.min(a.length, b.length) / 3); if (!most || Math.abs(a.length - b.length) > most) return false;
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
   return row[b.length] <= most;
 }
 
-let asr;
+const asr = {};
 /** What a clip says: [word, second it starts]. */
-async function hear(clip) {
-  if (!asr) {
+async function hear(clip, language = 'en') {
+  if (!asr[language]) {
+    if (language !== 'en') console.log('  loading the listener that checks the Hindi words (the first time downloads about 250 MB)');
     const lib = await import('@huggingface/transformers');
-    asr = await (lib.pipeline ?? lib.default.pipeline)('automatic-speech-recognition', 'onnx-community/whisper-base.en_timestamped', { dtype: 'q8' });
+    asr[language] = await (lib.pipeline ?? lib.default.pipeline)('automatic-speech-recognition', language === 'en' ? 'onnx-community/whisper-base.en_timestamped' : 'onnx-community/whisper-small_timestamped', { dtype: 'q8' });
   }
   const a = new Float32Array(Math.floor((clip.length * 2) / 3)); // 24 kHz to 16 kHz
   for (let i = 0; i < a.length; i++) { const x = i * 1.5, j = Math.floor(x); a[i] = clip[j] + (x - j) * ((clip[j + 1] ?? 0) - clip[j]); }
-  return (await asr(a, { return_timestamps: 'word' })).chunks.map((c) => [plain(c.text), c.timestamp[0]]).filter((c) => c[0]);
+  return (await asr[language](a, { return_timestamps: 'word', ...(language !== 'en' && { language: 'hindi', task: 'transcribe', max_new_tokens: 200 }) })).chunks.map((c) => [plain(c.text), c.timestamp[0]]).filter((c) => c[0]);
 }
 
 /** Listens to a spoken sentence and returns the second each word starts, so pictures land on the words. */
-async function listen(clip, words, cacheDir) {
+async function listen(clip, words, cacheDir, language = 'en', long = words.map(weight)) {
   const key = crypto.createHash('sha1').update(Buffer.from(clip.buffer, clip.byteOffset, clip.byteLength)).update(words.join(' ')).digest('hex').slice(0, 16);
   const file = path.join(cacheDir, `${key}.words.json`);
   try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch {}
-  const heard = await hear(clip);
+  const heard = await hear(clip, language);
   // Match in order. Words it misheard are spaced by length between the ones it got.
   const known = [[0, 0.03]]; let k = 0;
   words.forEach((w, i) => {
@@ -99,8 +113,8 @@ async function listen(clip, words, cacheDir) {
   known.push([words.length, clip.length / RATE]);
   const starts = [];
   for (let n = 0; n < known.length - 1; n++) {
-    const [i0, t0] = known[n], [i1, t1] = known[n + 1], span = words.slice(i0, i1), total = span.reduce((x, w) => x + weight(w), 0);
-    let t = t0; for (const w of span) { starts.push(t); t += ((t1 - t0) * weight(w)) / total; }
+    const [i0, t0] = known[n], [i1, t1] = known[n + 1], span = long.slice(i0, i1), total = span.reduce((x, y) => x + y, 0);
+    let t = t0; for (const w of span) { starts.push(t); t += ((t1 - t0) * w) / total; }
   }
   await fs.writeFile(file, JSON.stringify(starts));
   return starts;
@@ -108,8 +122,8 @@ async function listen(clip, words, cacheDir) {
 
 const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
-function trim(a) {
-  const quiet = 0.008, pad = RATE * 0.03;
+function trim(a, keep = 0.03) {
+  const quiet = 0.008, pad = RATE * keep;
   let s = 0, e = a.length - 1;
   while (s < e && Math.abs(a[s]) < quiet) s++;
   while (e > s && Math.abs(a[e]) < quiet) e--;
@@ -141,8 +155,8 @@ export async function buildTimeline(video, { cacheDir, draft }) {
       if (clip) clips.push({ at: t, clip });
       const total = words.reduce((s, w) => s + weight(w), 0);
       let c = 0;
-      const starts = clip ? (info.language === 'en' ? await listen(clip, words, cacheDir) : spread(clip, words, await wordWeights(info.language, words), RATE)) : words.map((w) => { const x = c; c += (dur * weight(w)) / total; return x; });
-      words.forEach((w, i) => beat.words.push({ w, start: t + starts[i], end: t + (starts[i + 1] ?? dur), last: i === words.length - 1 || /[.!?]["']?$/.test(w) }));
+      const starts = clip ? (info.language === 'en' ? await listen(clip, words, cacheDir) : info.engine === 'story' ? await listen(clip, words, cacheDir, info.language, await wordWeights(info.language, words)) : spread(clip, words, await wordWeights(info.language, words), RATE)) : words.map((w) => { const x = c; c += (dur * weight(w)) / total; return x; });
+      words.forEach((w, i) => beat.words.push({ w, start: t + starts[i], end: t + (starts[i + 1] ?? dur), last: i === words.length - 1 || /[.!?।॥]["']?$/.test(w) }));
       t += dur + 0.16;
     }
     t += b.hold ?? 0.12;
