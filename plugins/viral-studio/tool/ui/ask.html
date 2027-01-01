@@ -117,10 +117,11 @@ main:has(.looks,.prods) aside{align-self:start;position:sticky;top:28px}
 {
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HOUSE = { main: '#3f7cf4', accent: '#ffbd2e' };
-const a = { products: [], motions: [], kind: 'explainer', topic: '', level: 'new', facts: '', link: '', cast: 'auto', ref: '', refLike: ['look', 'pace', 'motion'], refNote: '', angle: '', style: 'auto', media: [], length: 30, language: 'en', voice: 'af_heart', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, sound: 'music', music: 'on', song: null, platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
+const a = { products: [], motions: [], kind: 'explainer', topic: '', level: 'new', facts: '', link: '', cast: 'auto', ref: '', refLike: ['look', 'pace', 'motion'], refNote: '', angle: '', style: 'auto', media: [], length: 30, language: 'en', voice: 'story_oliver', mark: 'none', text: '', corner: 'right', logo: '', logoName: '', palette: 'house', main: HOUSE.main, accent: HOUSE.accent, sound: 'music', music: 'on', song: null, platforms: ['youtube', 'instagram', 'tiktok'], notes: '' };
 const token = new URLSearchParams(location.search).get('k'); // set when the plugin opened this page
 const LANGS = { en: ['English', 'Voice and captions in English'], hi: ['हिन्दी', 'Hindi voice and captions'], bn: ['বাংলা', 'Bengali voice and captions'] };
 const VOICES = {
+  story_oliver: ['Oliver', 'Natural. Man, British'], story_james: ['James', 'Natural. Man, American'], story_arjun: ['Arjun', 'Natural. Indian English'], story_kabir: ['Kabir', 'Natural. Man, Indian English'], story_clara: ['Clara', 'Natural. Woman'],
   af_heart: ['Heart', 'Woman, American, warm'], af_bella: ['Bella', 'Woman, American, lively'], af_sarah: ['Sarah', 'Woman, American, clear'], af_nicole: ['Nicole', 'Woman, American, whisper'],
   am_michael: ['Michael', 'Man, American, calm'], am_fenrir: ['Fenrir', 'Man, American, strong'], am_puck: ['Puck', 'Man, American, upbeat'], am_onyx: ['Onyx', 'Man, American, deep'],
   bf_emma: ['Emma', 'Woman, British'], bf_isabella: ['Isabella', 'Woman, British'], bm_george: ['George', 'Man, British'], bm_fable: ['Fable', 'Man, British'],
@@ -216,7 +217,7 @@ const ALL = [
     html: () => opts('language', Object.entries(LANGS).map(([v, [n, d]]) => [v, n, d])), say: () => LANGS[a.language][0] },
   { id: 'sound', name: 'Sound', when: ad, bg: '#ef4b35', fg: '#fff', h: 'Should a voice explain it?', help: 'Many product ads have no voice: big words, quick cuts and music. A voice can explain more.',
     html: () => opts('sound', [['music', 'Music only', 'Words on the screen, cut to the beat'], ['both', 'Voice and music', 'The voice explains, music underneath'], ['voice', 'Voice only', 'With sound effects, no music']]) + '<p class="warn" id="warn" role="alert"></p>', ok: () => a.sound !== 'music' || bulk() || !long() || 'A long video needs a voice. Pick a Short to use music only.', say: () => ({ music: 'Music only, no voice', both: 'Voice and music', voice: 'Voice only' })[a.sound] },
-  { id: 'voice', name: 'Voice', when: () => !ad() || a.sound !== 'music', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: 'Tap Listen to hear each voice.',
+  { id: 'voice', name: 'Voice', when: () => !ad() || a.sound !== 'music', bg: '#3f7cf4', fg: '#fff', h: 'Who should tell the story?', help: () => a.language === 'en' ? 'Tap Listen to hear each voice. Natural voices sound most like a person. The first one downloads about 660 MB, and a video takes a little longer.' : 'Tap Listen to hear each voice.',
     html: () => opts('voice', voicesIn(a.language).map((v) => [v, ...VOICES[v]]).map(([v, n, d]) => [v, n, d, `<br><button type="button" class="hear" data-hear="${v}" aria-label="Listen to ${n}">Listen</button>`])), say: () => VOICES[a.voice].join(', ') },
   { id: 'mark', name: 'Logo', bg: '#a9dcc3', fg: '#1b1a2e', h: 'Add your logo or name?', help: 'It stays in a top corner for the whole video.',
     html: () => opts('mark', [['none', 'No thanks'], ['text', 'My name', 'Or your @handle'], ['logo', 'My logo', 'PNG or JPG']])

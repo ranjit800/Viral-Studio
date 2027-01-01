@@ -5,7 +5,10 @@ const BENGALI = {
   credit: 'Bengali voice: Piper bn_BD-google-medium, trained on Google OpenSLR 37 (CC BY-SA 4.0) and CMU INDIC',
 };
 export const LANGUAGES = { en: 'English', hi: 'Hindi', bn: 'Bengali' };
-export const DEFAULT_VOICE = { en: 'af_heart', hi: 'hf_alpha', bn: 'bn_15' };
+export const DEFAULT_VOICE = { en: 'story_oliver', hi: 'hf_alpha', bn: 'bn_15' };
+
+/** The storytellers: natural voices from a larger model, English only. See story.mjs. */
+export const STORYTELLERS = ['james', 'oliver', 'arjun', 'kabir', 'clara'];
 
 /** What a voice id means: { language, engine, speaker, model }. */
 export function voiceInfo(id) {
@@ -13,6 +16,8 @@ export function voiceInfo(id) {
   if (bn && Number(bn[1]) < 16) return { language: 'bn', engine: 'piper', speaker: Number(bn[1]), model: BENGALI };
   if (/^[ab][fm]_[a-z]+$/.test(id)) return { language: 'en', engine: 'kokoro' };
   if (/^h[fm]_[a-z]+$/.test(id)) return { language: 'hi', engine: 'kokoro' };
+  const teller = /^story_([a-z]+)$/.exec(id)?.[1];
+  if (STORYTELLERS.includes(teller)) return { language: 'en', engine: 'story', speaker: teller };
   throw new Error(`There is no voice "${id}".`);
 }
 

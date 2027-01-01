@@ -164,7 +164,7 @@ Use this when the person has several products, one ad for each. Start with the q
     "lines": [{ "show": ["Read the box"] }, { "show": ["Neem and tulsi", "named on the box"] }, { "show": ["100 g", "one bar"] }, { "show": ["Sample Soap", "with neem and tulsi"] }],
     "post": { "youtube": { "titles": ["..."], "description": "...", "hashtags": ["soap"], "tags": ["soap"] }, "instagram": { "caption": "...", "hashtags": ["soap"] }, "tiktok": { "caption": "...", "hashtags": ["soap"] } } }] }
 ```
-   For a voice, add `"voice": "af_heart"` to the product and `"say"` to each of its lines. `structure`, `music`, `language`, `colors`, `flat`, `cut` and `bitColors` are optional.
+   For a voice, add `"voice": "story_oliver"` to the product and `"say"` to each of its lines. `structure`, `music`, `language`, `colors`, `flat`, `cut` and `bitColors` are optional.
 2. Write the words of every ad from nothing. Different openings, different points. Show all the scripts in one table and wait for one yes.
 3. Run `bulk`. It writes one folder for each product, checks them all and makes stills. Open **every** `out/stills.jpg`: is the pack cut out cleanly, is each word true and whole?
 4. Run `bulk --render` in the background. It takes 3 to 8 minutes for each ad, prints where it is, goes on if one fails, and skips finished ones when run again.

@@ -12,7 +12,7 @@ Run this. It installs once and is quick after that. Every command below also goe
 
 `node "${CLAUDE_PLUGIN_ROOT}/tool/run.mjs" "${CLAUDE_PLUGIN_DATA}" setup`
 
-It needs Node.js 20 or newer, and Chrome or Edge. The first video also downloads about 200 MB of voice files from huggingface.co. If something is missing, say what to install and stop.
+It needs Node.js 20 or newer, and Chrome or Edge. The first video also downloads voice files from huggingface.co: about 200 MB, and 660 MB more for the natural English voices. If something is missing, say what to install and stop.
 
 ## Ask first, on the question screen
 A new video starts with the question screen, not with questions in the chat. After setup, say one line, such as "I've opened the question screen in your browser", and run this from the person's folder:
@@ -191,8 +191,8 @@ Results are in `videos/<name>/out/`.
 - For their own file: `musicStart` is the second to start from. Ask once if they may use it in this video. A song they only bought or streamed is not enough. If its licence asks for a credit, put it in the description in `post.json`.
 - `quiet` lists spans without soft notes.
 - `language`: `en` (the default), `hi` or `bn`.
-- `voice`: English `af_heart`, `af_bella`, `af_sarah`, `af_nicole` (whisper), `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep), `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`. Hindi `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`. Bengali `bn_15` and `bn_12` (women), `bn_0` and `bn_9` (men). The first Bengali video downloads 77 MB, and the post text gets a credit line for the voice by itself. Keep it: the licence asks for it.
-- `speed` changes how fast the voice talks. 1 is normal; stay between 0.9 and 1.15.
+- `voice`: for English, prefer the natural storytellers: `story_oliver` (British man), `story_james` (American man), `story_arjun` and `story_kabir` (Indian English men), `story_clara` (woman). The first one downloads about 660 MB, and each minute of speech takes about two minutes to make without a graphics card. They ignore `speed`. `feeling` in `video.json` sets how lively they are: 0.6 is normal, 0.4 is calm, 0.8 is excited. Every line is checked for missing words and said again if needed. When the command prints `LISTEN to this line`, write that line more simply, without symbols or abbreviations. Older, flatter English voices: `af_heart`, `af_bella`, `af_sarah`, `af_nicole` (whisper), `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep), `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`. Hindi `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`. Bengali `bn_15` and `bn_12` (women), `bn_0` and `bn_9` (men). The first Bengali video downloads 77 MB, and the post text gets a credit line for the voice by itself. Keep it: the licence asks for it.
+- `speed` changes how fast the older voices talk. 1 is normal; stay between 0.9 and 1.15.
 - `style`: `atlas`, `dossier`, `cut`, `blueprint`, `chalk`, `neon`, `comic`, `retro`, `studio` or `world`.
 - `captions`: `false` hides the captions. Use it only when the scenes themselves show the words.
 - `media`: the person's own files, such as `["assets/shop.jpg"]`. The command prints a NOTE for any that no scene uses.

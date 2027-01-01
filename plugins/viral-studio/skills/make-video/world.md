@@ -55,6 +55,6 @@ export const scenes = { open(c, { t, dur, at }) {
 
 ## Before the render
 - Open the stills. Is the person whole in the picture? Does a part float, or go through another? Is the cut clear? Are the labels on the right parts?
-- **Tell the person how long it takes.** On a computer without a strong graphics card, 30 seconds of video can take half an hour or more. Fewer grass blades and fewer leaves make it faster.
+- **Tell the person how long it takes.** With a graphics card such as a GTX 1660 SUPER, 30 seconds of video draws in under a minute. Without one it can take half an hour or more. Fewer grass blades and fewer leaves make it faster.
 - Say what it is when asked: a clean 3D cartoon. It does not look like a film or like an AI video tool, and it cannot show a real person's face.
 - `realisticSyntheticMedia` stays false.

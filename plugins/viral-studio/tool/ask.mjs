@@ -40,7 +40,8 @@ const ready = many ? await look(process.argv[3] ?? '.') : [];
 /** Last time's choices, in the form the page uses. */
 async function last() {
   const s = await json(settings); if (!s) return {};
-  const o = { language: s.language ?? 'en', ...(s.voice && { voice: s.voice }), music: s.music === false ? 'off' : typeof s.music === 'string' ? s.music : 'on' }, w = s.watermark;
+  // Settings from before the natural voices came: show the natural one first, once.
+  const o = { language: s.language ?? 'en', ...(s.voice && (s.natural || !/^[ab][fm]_/.test(s.voice)) && { voice: s.voice }), music: s.music === false ? 'off' : typeof s.music === 'string' ? s.music : 'on' }, w = s.watermark;
   if (s.colors) Object.assign(o, { palette: 'brand' }, s.colors);
   if (w?.text) Object.assign(o, { mark: 'text', text: w.text, corner: w.corner });
   if (w?.image) {
@@ -79,7 +80,7 @@ async function save({ logo, ...x }) {
   } else x.media = (x.media ?? []).map(({ file, note }) => { if (!own.includes(path.basename(file))) throw new Error('One of your files is missing. Add it again.'); return { file: `${uploads}/${path.basename(file)}`, note: String(note ?? '') }; });
   if (typeof x.music === 'string' && SONG.test(x.music)) { if (!own.includes(path.basename(x.music))) throw new Error('Your music file is missing. Add it again.'); x.music = `${uploads}/${path.basename(x.music)}`; }
   const before = await json(settings), silent = x.voice === 'none', file = typeof x.music === 'string' && SONG.test(x.music); // a file and a silent video are for this time only
-  await fs.writeFile(settings, JSON.stringify({ language: x.language, voice: silent ? before?.voice : x.voice, watermark: x.watermark, colors: x.colors, music: file || x.kind === 'bulk' ? before?.music ?? true : x.music }, null, 2));
+  await fs.writeFile(settings, JSON.stringify({ natural: true, language: x.language, voice: silent ? before?.voice : x.voice, watermark: x.watermark, colors: x.colors, music: file || x.kind === 'bulk' ? before?.music ?? true : x.music }, null, 2));
   await fs.writeFile(path.join(videos, 'answers.json'), JSON.stringify(x, null, 2));
   return x;
 }

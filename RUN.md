@@ -10,7 +10,7 @@ Pick one way to use it: **Claude Code in a terminal** or **VS Code**. Both use t
 | Node.js 20 or newer | [nodejs.org](https://nodejs.org), the LTS version | Free |
 | Chrome or Edge | Windows already has Edge | Free |
 | A computer | Windows 10 (1809) or newer, macOS 13 or newer, or Linux, with 4 GB of memory or more | |
-| Internet and disk space | About 1 GB free. The first video downloads about 200 MB of voice files, and the first Bengali video about 77 MB more | Free |
+| Internet and disk space | About 2 GB free. The first video downloads about 200 MB of voice files, the natural English voices about 660 MB more, and the first Bengali video about 77 MB more | Free |
 
 You do not need an API key, a voice service or a video editor. FFmpeg is installed for you.
 
@@ -119,7 +119,7 @@ Choose 5, 8 or 10 minutes on the question screen. The video is wide, for normal 
 Choose **3D story** to show how a thing works or is built: a pump, a lock, a tunnel. The video is a small 3D world with a cartoon person. The ground and the machines are cut open, so that viewers see inside.
 
 - It is free. Everything is drawn on your own computer. No AI video service and no paid 3D program is used.
-- Drawing takes longer than for the other styles. On a computer without a strong graphics card, 30 seconds can take half an hour or more. Keep it plugged in and awake.
+- Drawing takes longer than for the other styles. With a graphics card such as a GTX 1660 SUPER, 30 seconds of video draws in under a minute. Without one it can take half an hour or more. Keep it plugged in and awake.
 - The look is a clean cartoon, not a film: people are simple, and rooms and grass look drawn, not photographed.
 
 ### Study videos
@@ -160,7 +160,7 @@ Say **"Connect my YouTube"** and Claude guides you. You need a free Google Cloud
 | The question screen doesn't open | Copy the link from the chat into your browser. It works only on the same computer |
 | "Could not open Chrome or Edge" | Install Chrome or Edge |
 | "FFmpeg was not found" | On Windows run `winget install Gyan.FFmpeg`, then open a new terminal |
-| The voice does not download | Check that your network allows `huggingface.co` |
+| The voice does not download | Check that your network allows `huggingface.co`, then run it again. It goes on where it stopped |
 | "The photo library is busy" | Wait a few minutes. The rest of the video still works |
 | An iPhone photo (HEIC) is refused | Save or send it as JPG first |
 | "The product could not be told apart from its background" | Take the photo again on a wall or paper of another colour |

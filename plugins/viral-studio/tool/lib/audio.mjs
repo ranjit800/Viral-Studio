@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { voiceOf } from './voices.mjs';
 import { FS, play, own, beatOf, isTrack, isFile } from './music.mjs';
+import { tell } from './story.mjs';
 import { hindi, bengali, wordWeights, spread } from './indic.mjs';
 
 export const RATE = 24000;
@@ -13,7 +14,8 @@ let tts, models;
 /** Keeps the downloaded voice outside node_modules, so a reinstall doesn't fetch it again. */
 export async function modelsIn(dir) { models = dir; const lib = await import('@huggingface/transformers'); (lib.env ?? lib.default.env).cacheDir = dir; }
 
-async function speak(text, { voice, speed, info }, cacheDir) {
+async function speak(text, { voice, speed, feeling, info }, cacheDir) {
+  if (info.engine === 'story') return story(text, { voice, feeling, info }, cacheDir);
   const key = crypto.createHash('sha1').update(JSON.stringify([MODEL, text, voice, speed])).digest('hex').slice(0, 16);
   const file = path.join(cacheDir, `${key}.f32`);
   try {
@@ -31,23 +33,65 @@ async function speak(text, { voice, speed, info }, cacheDir) {
   return out;
 }
 
+/** A storyteller can swallow a word. So each line is listened to, and said again when words are missing. The best of four is kept. */
+async function story(text, { voice, feeling, info }, cacheDir) {
+  const key = crypto.createHash('sha1').update(JSON.stringify(['story-1', text, voice, feeling])).digest('hex').slice(0, 16), file = path.join(cacheDir, `${key}.f32`);
+  try { const b = await fs.readFile(file); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch {}
+  const words = text.split(/\s+/); let best;
+  for (let n = 0; n < 4 && !(best?.score >= 0.999); n++) {
+    const clip = level(trim(await tell(text, { speaker: info.speaker, feeling, seed: parseInt(key.slice(0, 7), 16) + n }, models)));
+    const heard = (await hear(clip)).map((h) => h[0]), pace = text.length / (clip.length / RATE); let k = 0, got = 0;
+    for (const w of words) { const j = heard.findIndex((h, i) => i >= k && i < k + 4 && alike(h, plain(w))); if (j >= 0) { k = j + 1; got++; } }
+    // Too fast means a part is missing. Too slow, or many more words than the text has, means it went on talking.
+    const score = got / words.length - (pace > 24 || pace < 8 ? 0.5 : 0) - Math.max(0, heard.length - words.length - 1) * 0.05;
+    if (!best || score > best.score) best = { score, clip };
+  }
+  if (best.score < 0.8) console.log(`  LISTEN to this line, it may be unclear: "${text}"`);
+  await fs.mkdir(cacheDir, { recursive: true });
+  await fs.writeFile(file, Buffer.from(best.clip.buffer, best.clip.byteOffset, best.clip.byteLength));
+  return best.clip;
+}
+
+/** Brings every line to the same loudness, with soft ends. */
+function level(a) {
+  let sum = 0, n = 0; for (const x of a) if (Math.abs(x) > 0.01) { sum += x * x; n++; }
+  const top = a.reduce((m, x) => Math.max(m, Math.abs(x)), 0.001), gain = Math.min(0.085 / Math.sqrt(sum / Math.max(1, n)), 0.9 / top), fade = RATE * 0.01;
+  return a.map((x, i) => x * gain * Math.min(1, i / fade, (a.length - 1 - i) / fade));
+}
+
+const SMALL = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const digits = (w) => TENS[w] ? String(TENS[w]) : SMALL.includes(w) ? String(SMALL.indexOf(w)) : w;
+/** The same word, or close enough: 40 for forty, meters for metres, and small slips in long or unusual words. */
+function alike(a, b) {
+  a = digits(a); b = digits(b); if (a === b) return true;
+  const most = Math.floor(Math.min(a.length, b.length) / 3); if (!most || Math.abs(a.length - b.length) > most) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+  return row[b.length] <= most;
+}
+
 let asr;
-/** Listens to a spoken sentence and returns the second each word starts, so pictures land on the words. */
-async function listen(clip, words, cacheDir) {
-  const key = crypto.createHash('sha1').update(Buffer.from(clip.buffer, clip.byteOffset, clip.byteLength)).update(words.join(' ')).digest('hex').slice(0, 16);
-  const file = path.join(cacheDir, `${key}.words.json`);
-  try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch {}
+/** What a clip says: [word, second it starts]. */
+async function hear(clip) {
   if (!asr) {
     const lib = await import('@huggingface/transformers');
     asr = await (lib.pipeline ?? lib.default.pipeline)('automatic-speech-recognition', 'onnx-community/whisper-base.en_timestamped', { dtype: 'q8' });
   }
   const a = new Float32Array(Math.floor((clip.length * 2) / 3)); // 24 kHz to 16 kHz
   for (let i = 0; i < a.length; i++) { const x = i * 1.5, j = Math.floor(x); a[i] = clip[j] + (x - j) * ((clip[j + 1] ?? 0) - clip[j]); }
-  const heard = (await asr(a, { return_timestamps: 'word' })).chunks.map((c) => [plain(c.text), c.timestamp[0]]);
+  return (await asr(a, { return_timestamps: 'word' })).chunks.map((c) => [plain(c.text), c.timestamp[0]]).filter((c) => c[0]);
+}
+
+/** Listens to a spoken sentence and returns the second each word starts, so pictures land on the words. */
+async function listen(clip, words, cacheDir) {
+  const key = crypto.createHash('sha1').update(Buffer.from(clip.buffer, clip.byteOffset, clip.byteLength)).update(words.join(' ')).digest('hex').slice(0, 16);
+  const file = path.join(cacheDir, `${key}.words.json`);
+  try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch {}
+  const heard = await hear(clip);
   // Match in order. Words it misheard are spaced by length between the ones it got.
   const known = [[0, 0.03]]; let k = 0;
   words.forEach((w, i) => {
-    const j = heard.findIndex((h, n) => n >= k && n < k + 4 && h[0] === plain(w));
+    const j = heard.findIndex((h, n) => n >= k && n < k + 4 && alike(h[0], plain(w)));
     if (j < 0) return;
     k = j + 1;
     if (i && heard[j][1] > known.at(-1)[1] + 0.04) known.push([i, heard[j][1]]);
@@ -74,17 +118,23 @@ function trim(a) {
 
 const sentences = (t) => t.match(/[^.!?।॥]+[.!?।॥]+["']?|[^.!?।॥]+$/g).map((x) => x.trim()).filter(Boolean);
 // Spoken length of a word is close to its letter count, plus a pause for punctuation.
+/** A storyteller says the sentences of a beat in one breath, about 200 letters at most, because short lines on their own sound cut off. */
+function breaths(t) {
+  const out = [];
+  for (const s of sentences(t)) if (out.length && out.at(-1).length + s.length < 200) out[out.length - 1] += ` ${s}`; else out.push(s);
+  return out;
+}
 const weight = (w) => Math.max(2, w.replace(/[^\p{L}\p{M}\p{N}]/gu, '').length) + 1 + (/[,;:]$/.test(w) ? 3 : 0);
 
 /** Speaks every beat and returns the timeline and the voice track. draft = estimated timing, no voice. */
 export async function buildTimeline(video, { cacheDir, draft }) {
   if (video.voice === 'none') return silentTimeline(video);
-  const info = voiceOf(video), voice = { voice: info.id, speed: video.speed ?? 1, info };
+  const info = voiceOf(video), voice = { voice: info.id, speed: video.speed ?? 1, feeling: video.feeling ?? 0.6, info };
   let t = 0.15;
   const beats = [], clips = [];
   for (const b of video.beats) {
     const beat = { id: b.id, start: beats.length ? t : 0, words: [] };
-    for (const text of sentences(b.say)) {
+    for (const text of (info.engine === 'story' ? breaths : sentences)(b.say)) {
       const words = text.split(/\s+/);
       const clip = draft ? null : await speak(text, voice, cacheDir);
       const dur = draft ? words.reduce((s, w) => s + weight(w), 0) * 0.062 / voice.speed : clip.length / RATE;
@@ -92,7 +142,7 @@ export async function buildTimeline(video, { cacheDir, draft }) {
       const total = words.reduce((s, w) => s + weight(w), 0);
       let c = 0;
       const starts = clip ? (info.language === 'en' ? await listen(clip, words, cacheDir) : spread(clip, words, await wordWeights(info.language, words), RATE)) : words.map((w) => { const x = c; c += (dur * weight(w)) / total; return x; });
-      words.forEach((w, i) => beat.words.push({ w, start: t + starts[i], end: t + (starts[i + 1] ?? dur), last: i === words.length - 1 }));
+      words.forEach((w, i) => beat.words.push({ w, start: t + starts[i], end: t + (starts[i + 1] ?? dur), last: i === words.length - 1 || /[.!?]["']?$/.test(w) }));
       t += dur + 0.16;
     }
     t += b.hold ?? 0.12;
