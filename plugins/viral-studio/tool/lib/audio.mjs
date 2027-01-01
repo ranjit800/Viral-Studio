@@ -35,7 +35,7 @@ async function speak(text, { voice, speed, feeling, info }, cacheDir) {
 
 /** A storyteller can swallow a word. So each line is listened to, and said again when words are missing. The best of four is kept. */
 async function story(text, { voice, feeling, info }, cacheDir) {
-  const key = crypto.createHash('sha1').update(JSON.stringify(['story-1', text, voice, feeling])).digest('hex').slice(0, 16), file = path.join(cacheDir, `${key}.f32`);
+  const key = crypto.createHash('sha1').update(JSON.stringify([info.language === 'en' ? 'story-1' : 'story-2', text, voice, feeling])).digest('hex').slice(0, 16), file = path.join(cacheDir, `${key}.f32`);
   try { const b = await fs.readFile(file); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch {}
   const words = text.split(/\s+/), { language } = info, enough = language === 'en' ? 0.999 : 0.8; let best; // the Hindi listener makes small mistakes of its own
   for (let n = 0; n < 4 && !(best?.score >= enough); n++) {
@@ -43,9 +43,9 @@ async function story(text, { voice, feeling, info }, cacheDir) {
     const heard = (await hear(clip, language)).map((h) => h[0]), pace = text.length / (clip.length / RATE); let k = 0, got = 0;
     if (language === 'en') { for (const w of words) { const j = heard.findIndex((h, i) => i >= k && i < k + 4 && alike(h, plain(w))); if (j >= 0) { k = j + 1; got++; } } got /= words.length; }
     else got = overlap(bones(words.filter((w) => /[\u0900-\u097f]/.test(w)).map(plain).join('')), bones(heard.join('')));
-    const first = plain(words[0]), extra = heard.length > 1 && !alike(heard[0], first) && alike(heard[1], first); // a stray sound before the line starts
+    const first = plain(words[0]), extra = language === 'en' ? heard.length > 1 && !alike(heard[0], first) && alike(heard[1], first) : !opens(words, heard); // a stray sound before the line, or a lost first word
     // Too fast means a part is missing. Too slow, or many more words than the text has, means it went on talking.
-    const score = got - (pace > 24 || pace < 8 ? 0.5 : 0) - Math.max(0, heard.length - words.length - (language === 'en' ? 1 : 5)) * 0.05 - (extra ? 0.15 : 0);
+    const score = got - (pace > 24 || pace < 8 ? 0.5 : 0) - Math.max(0, heard.length - words.length - (language === 'en' ? 1 : 5)) * 0.05 - (extra ? (language === 'en' ? 0.15 : 0.3) : 0);
     if (!best || score > best.score) best = { score, clip };
   }
   if (best.score < (language === 'en' ? 0.8 : 0.7)) console.log(`  LISTEN to this line, it may be unclear: "${text}"`);
@@ -72,6 +72,12 @@ function overlap(a, b) {
   let row = new Array(b.length + 1).fill(0);
   for (const x of a) { const next = [0]; for (let j = 1; j <= b.length; j++) next[j] = x === b[j - 1] ? row[j - 1] + 1 : Math.max(row[j], next[j - 1]); row = next; }
   return a.length ? row[b.length] / a.length : 1;
+}
+/** Hindi: whether the first word is there, right at the start. One consonant may be wrong in a longer word. */
+function opens(words, heard) {
+  if (/\d/.test(heard[0] ?? '') || !/[\u0900-\u097f]/.test(words[0])) return true;
+  const a = bones(plain(words[0])), b = bones(heard.slice(0, 2).join('')).slice(0, a.length + 1);
+  return overlap(a, b) >= (a.length > 2 ? 0.6 : 0.5) && (a[0] === b[0] || a[1] === b[0] || a[1] === b[1]);
 }
 /** The same word, or close enough: 40 for forty, meters for metres, and small slips in long or unusual words. */
 function alike(a, b) {
